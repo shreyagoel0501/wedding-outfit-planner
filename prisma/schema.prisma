@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ItemCategory {
+  OUTFIT
+  JEWELRY
+  SHOES
+  BAG
+  DUPATTA
+  OTHER
+}
+
+model Wedding {
+  id          String   @id @default(uuid())
+  coupleNames String
+  city        String
+  circle      String
+  startDate   DateTime @db.Date
+  endDate     DateTime @db.Date
+  notes       String?
+  events      Event[]
+
+  @@map("weddings")
+}
+
+model Event {
+  id        String   @id @default(uuid())
+  weddingId String
+  name      String
+  date      DateTime @db.Date
+  startTime String? // optional "HH:MM", 24h
+  dressCode String?
+  wedding   Wedding  @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  items     EventItem[]
+
+  @@index([weddingId])
+  @@map("events")
+}
+
+model Item {
+  id            String       @id @default(uuid())
+  name          String
+  category      ItemCategory
+  color         String?
+  cost          Decimal?     @db.Decimal(10, 2) // USD
+  photoFileName String?
+  notes         String?
+  events        EventItem[]
+
+  @@map("items")
+}
+
+model EventItem {
+  eventId String
+  itemId  String
+  event   Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  item    Item  @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@id([eventId, itemId])
+  @@index([itemId])
+  @@map("event_items")
+}
