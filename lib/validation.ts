@@ -400,6 +400,48 @@ function validateItemCost(
   return raw;
 }
 
+export interface EventItemInputData {
+  itemId: string;
+  confirm?: boolean;
+}
+
+// Look builder input: itemId is required text, confirm is an optional
+// boolean that must be a real boolean when present (no truthy strings).
+export function validateEventItemInput(
+  body: unknown,
+): ValidationResult<EventItemInputData> {
+  if (!isPlainObject(body)) {
+    return { ok: false, errors: { body: "Request body must be a JSON object" } };
+  }
+  const errors: Record<string, string> = {};
+  const data: Partial<EventItemInputData> = {};
+
+  const rawItemId = body.itemId;
+  if (rawItemId === undefined || rawItemId === null) {
+    errors.itemId = "Item is required";
+  } else if (typeof rawItemId !== "string") {
+    errors.itemId = "Item must be text";
+  } else if (rawItemId.trim().length === 0) {
+    errors.itemId = "Item is required";
+  } else {
+    data.itemId = rawItemId.trim();
+  }
+
+  const rawConfirm = body.confirm;
+  if (rawConfirm !== undefined) {
+    if (typeof rawConfirm !== "boolean") {
+      errors.confirm = "Confirm must be true or false";
+    } else if (rawConfirm) {
+      data.confirm = true;
+    }
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return { ok: false, errors };
+  }
+  return { ok: true, data: data as EventItemInputData };
+}
+
 export function validateItemInput(
   body: unknown,
 ): ValidationResult<ItemInputData>;

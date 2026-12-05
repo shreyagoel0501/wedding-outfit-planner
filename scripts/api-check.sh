@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Smoke checks for the weddings CRUD routes (routes 1-5), the events CRUD
-# routes (routes 6-10), the items CRUD routes (routes 13-17), and the photo
-# upload/serve routes (routes 18-19).
+# routes (routes 6-10), the look builder routes (routes 11-12), the items
+# CRUD routes (routes 13-17), and the photo upload/serve routes (routes
+# 18-19).
 # Usage: scripts/api-check.sh [base-url]  (default: http://localhost:3000)
 
 set -u
@@ -14,6 +15,8 @@ EVENT_ID=""
 WEDDING_DELETED=0
 ITEM_ID=""
 ITEM2_ID=""
+LOOK_WEDDING_ID=""
+LOOK_WEDDING2_ID=""
 PHOTO1_NAME=""
 PHOTO2_NAME=""
 PHOTO3_NAME=""
@@ -26,6 +29,12 @@ BODY_FILE="$(mktemp)"
 cleanup() {
   if [ -n "$WEDDING_ID" ] && [ "$WEDDING_DELETED" != "1" ]; then
     curl -s -o /dev/null -X DELETE "$BASE_URL/api/weddings/$WEDDING_ID"
+  fi
+  if [ -n "$LOOK_WEDDING_ID" ]; then
+    curl -s -o /dev/null -X DELETE "$BASE_URL/api/weddings/$LOOK_WEDDING_ID"
+  fi
+  if [ -n "$LOOK_WEDDING2_ID" ]; then
+    curl -s -o /dev/null -X DELETE "$BASE_URL/api/weddings/$LOOK_WEDDING2_ID"
   fi
   if [ -n "$ITEM_ID" ]; then
     curl -s -o /dev/null -X DELETE "$BASE_URL/api/items/$ITEM_ID"
@@ -372,6 +381,105 @@ else
   skip "delete an item worn at events (no seed data)"
   skip "patch the category of an item worn at events (no seed data)"
   skip "seeded saree photo serves 200 as image/jpeg (no seed data)"
+fi
+
+# ---- Look builder (routes 11-12), built on the seed items ----
+
+LOOK_SAREE_ID=""
+LOOK_PLUM_ID=""
+LOOK_JHUMKA_ID=""
+
+CODE=$(request GET "/api/items?q=saree")
+if grep -qF '"name":"Green silk saree"' "$BODY_FILE"; then
+  LOOK_SAREE_ID=$(extract_id)
+fi
+CODE=$(request GET "/api/items?q=plum")
+if grep -qF '"name":"Plum printed kurta set"' "$BODY_FILE"; then
+  LOOK_PLUM_ID=$(extract_id)
+fi
+CODE=$(request GET "/api/items?q=jhumka")
+if grep -qF '"name":"Kundan jhumkas"' "$BODY_FILE"; then
+  LOOK_JHUMKA_ID=$(extract_id)
+fi
+
+if [ -n "$LOOK_SAREE_ID" ] && [ -n "$LOOK_PLUM_ID" ] && [ -n "$LOOK_JHUMKA_ID" ]; then
+  # The messy circle normalizes ("College FRIENDS" -> "college friends") to
+  # the seed weddings' circle, so the saree repeat warning must fire.
+  LOOK_WEDDING_PAYLOAD=$(printf '{"coupleNames":"Api Check Look %s","city":"San Jose","circle":"  College   FRIENDS ","startDate":"2026-07-01","endDate":"2026-07-05","notes":"temporary look-builder wedding from api-check"}' "$STAMP")
+  CODE=$(request POST /api/weddings -H 'Content-Type: application/json' -d "$LOOK_WEDDING_PAYLOAD")
+  check "create the look-builder wedding with a messy circle" 201 "$CODE"
+  LOOK_WEDDING_ID=$(extract_id)
+
+  CODE=$(request POST "/api/weddings/$LOOK_WEDDING_ID/events" -H 'Content-Type: application/json' -d '{"name":"Sangeet Api Check","date":"2026-07-02","startTime":"18:00"}')
+  check "create the look-builder event" 201 "$CODE"
+  LOOK_EVENT_ID=$(extract_id)
+
+  CODE=$(request POST "/api/events/$LOOK_EVENT_ID/items" -H 'Content-Type: application/json' -d "{\"itemId\":\"$LOOK_SAREE_ID\"}")
+  check "add an outfit worn in the same circle" 200 "$CODE"
+  check_body "warning response has warning true" '"warning":true'
+  check_body "warning conflicts name the conflicting wedding" '"coupleNames":"Priya & Arjun"'
+  check_body "warning message mentions the circle" 'with the same circle'
+
+  CODE=$(request GET "/api/events/$LOOK_EVENT_ID")
+  check "get the event after the warning" 200 "$CODE"
+  check_body "nothing was saved after the warning" '"items":[]'
+
+  CODE=$(request POST "/api/events/$LOOK_EVENT_ID/items" -H 'Content-Type: application/json' -d "{\"itemId\":\"$LOOK_SAREE_ID\",\"confirm\":true}")
+  check "confirm the repeat warning" 201 "$CODE"
+
+  CODE=$(request POST "/api/events/$LOOK_EVENT_ID/items" -H 'Content-Type: application/json' -d "{\"itemId\":\"$LOOK_SAREE_ID\",\"confirm\":true}")
+  check "add the same item to the same event again" 409 "$CODE"
+  check_body "duplicate message says already in this look" 'already in this look'
+
+  CODE=$(request POST "/api/events/$LOOK_EVENT_ID/items" -H 'Content-Type: application/json' -d "{\"itemId\":\"$LOOK_PLUM_ID\"}")
+  check "add a second outfit to the event" 409 "$CODE"
+  check_body "outfit slot message names the outfit" 'already has an outfit (Green silk saree)'
+
+  # Accessories never warn, even when worn in front of the same circle.
+  CODE=$(request POST "/api/events/$LOOK_EVENT_ID/items" -H 'Content-Type: application/json' -d "{\"itemId\":\"$LOOK_JHUMKA_ID\"}")
+  check "add an accessory worn in the same circle" 201 "$CODE"
+
+  CODE=$(request POST "/api/events/00000000-0000-0000-0000-000000000000/items" -H 'Content-Type: application/json' -d "{\"itemId\":\"$LOOK_SAREE_ID\"}")
+  check "add an item to an unknown event" 404 "$CODE"
+
+  CODE=$(request POST "/api/events/$LOOK_EVENT_ID/items" -H 'Content-Type: application/json' -d '{"itemId":"00000000-0000-0000-0000-000000000000"}')
+  check "add an unknown item to the event" 404 "$CODE"
+
+  CODE=$(request POST "/api/events/$LOOK_EVENT_ID/items" -H 'Content-Type: application/json' -d '{}')
+  check "add an item with a missing itemId" 400 "$CODE"
+
+  CODE=$(request POST "/api/events/$LOOK_EVENT_ID/items" -H 'Content-Type: application/json' -d "{\"itemId\":\"$LOOK_SAREE_ID\",\"confirm\":\"yes\"}")
+  check "add an item with confirm as a string" 400 "$CODE"
+
+  CODE=$(request POST "/api/events/$LOOK_EVENT_ID/items" -H 'Content-Type: application/json' -d 'not json')
+  check "add an item with a body that is not JSON" 400 "$CODE"
+
+  CODE=$(request POST /api/weddings -H 'Content-Type: application/json' -d '{"coupleNames":"Api Check Look Work","city":"San Jose","circle":"work friends","startDate":"2026-08-01","endDate":"2026-08-03","notes":"temporary look-builder wedding from api-check"}')
+  check "create a wedding with a different circle" 201 "$CODE"
+  LOOK_WEDDING2_ID=$(extract_id)
+
+  CODE=$(request POST "/api/weddings/$LOOK_WEDDING2_ID/events" -H 'Content-Type: application/json' -d '{"name":"Reception Api Check","date":"2026-08-02"}')
+  check "create an event on the second wedding" 201 "$CODE"
+  LOOK_EVENT2_ID=$(extract_id)
+
+  CODE=$(request POST "/api/events/$LOOK_EVENT2_ID/items" -H 'Content-Type: application/json' -d "{\"itemId\":\"$LOOK_SAREE_ID\"}")
+  check "add the outfit in a different circle" 201 "$CODE"
+
+  CODE=$(request DELETE "/api/events/$LOOK_EVENT2_ID/items/$LOOK_SAREE_ID")
+  check "remove the item from the look" 204 "$CODE"
+
+  CODE=$(request DELETE "/api/events/$LOOK_EVENT2_ID/items/$LOOK_SAREE_ID")
+  check "remove the link again" 404 "$CODE"
+
+  CODE=$(request DELETE "/api/weddings/$LOOK_WEDDING_ID")
+  check "delete the first look-builder wedding" 204 "$CODE"
+  LOOK_WEDDING_ID=""
+
+  CODE=$(request DELETE "/api/weddings/$LOOK_WEDDING2_ID")
+  check "delete the second look-builder wedding" 204 "$CODE"
+  LOOK_WEDDING2_ID=""
+else
+  skip "look-builder checks (seed items Green silk saree / Plum printed kurta set / Kundan jhumkas not found)"
 fi
 
 printf '\n%d passed, %d failed, %d skipped\n' "$PASS_COUNT" "$FAIL_COUNT" "$SKIP_COUNT"
