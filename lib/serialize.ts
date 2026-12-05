@@ -1,0 +1,49 @@
+import type { Event, Wedding } from "./generated/prisma/client";
+import { formatDate } from "./dates";
+
+export function serializeWedding(
+  wedding: Wedding & { _count?: { events: number } },
+) {
+  const { _count, ...data } = wedding;
+  return {
+    id: data.id,
+    coupleNames: data.coupleNames,
+    city: data.city,
+    circle: data.circle,
+    startDate: formatDate(data.startDate),
+    endDate: formatDate(data.endDate),
+    notes: data.notes,
+    eventCount: _count ? _count.events : undefined,
+  };
+}
+
+export function serializeEvent(event: Event) {
+  return {
+    id: event.id,
+    weddingId: event.weddingId,
+    name: event.name,
+    date: formatDate(event.date),
+    startTime: event.startTime,
+    dressCode: event.dressCode,
+  };
+}
+
+// Sort by date, then startTime with missing startTime last, then id as the
+// deterministic tie-break.
+export function sortEventsByDateTime<
+  T extends { date: Date; startTime: string | null; id: string },
+>(events: T[]): T[] {
+  return [...events].sort((a, b) => {
+    if (a.date.getTime() !== b.date.getTime()) {
+      return a.date.getTime() - b.date.getTime();
+    }
+    if (a.startTime && b.startTime) {
+      if (a.startTime !== b.startTime) {
+        return a.startTime < b.startTime ? -1 : 1;
+      }
+    } else if (a.startTime !== b.startTime) {
+      return a.startTime ? -1 : 1;
+    }
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
+}
