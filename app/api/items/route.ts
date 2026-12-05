@@ -1,6 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { serializeItem, serializeItemWithUsage } from "@/lib/serialize";
 import {
+  PHOTO_NOT_FOUND_MESSAGE,
+  validatePhotoFileNameInput,
+} from "@/lib/uploads";
+import {
   ITEM_CATEGORIES,
   parseItemCategory,
   validateItemInput,
@@ -63,7 +67,20 @@ export async function POST(request: Request) {
       );
     }
 
-    const item = await prisma.item.create({ data: result.data });
+    // photoFileName is validated separately: the name must be one this app
+    // generated and the file must already be in UPLOADS_DIR.
+    const photoFileName = (body as Record<string, unknown>).photoFileName;
+    const photo = await validatePhotoFileNameInput(photoFileName);
+    if (!photo.ok) {
+      return Response.json({ error: PHOTO_NOT_FOUND_MESSAGE }, { status: 400 });
+    }
+
+    const item = await prisma.item.create({
+      data: {
+        ...result.data,
+        ...(photo.value !== undefined ? { photoFileName: photo.value } : {}),
+      },
+    });
     return Response.json({ item: serializeItem(item) }, { status: 201 });
   } catch (error) {
     console.error("POST /api/items failed:", error);

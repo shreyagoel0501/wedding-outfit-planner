@@ -5,6 +5,11 @@ import {
   serializeItemWithUsage,
   sortEventsByDateTime,
 } from "@/lib/serialize";
+import {
+  PHOTO_NOT_FOUND_MESSAGE,
+  deleteUpload,
+  validatePhotoFileNameInput,
+} from "@/lib/uploads";
 import { validateItemInput } from "@/lib/validation";
 
 type RouteParams = { params: Promise<{ itemId: string }> };
@@ -54,7 +59,17 @@ export async function PATCH(request: Request, { params }: RouteParams) {
         { status: 400 },
       );
     }
-    if (Object.keys(result.data).length === 0) {
+
+    // photoFileName is validated separately: the name must be one this app
+    // generated and the file must already be in UPLOADS_DIR.
+    const photoFileName = (body as Record<string, unknown>).photoFileName;
+    const photo = await validatePhotoFileNameInput(photoFileName);
+    if (!photo.ok) {
+      return Response.json({ error: PHOTO_NOT_FOUND_MESSAGE }, { status: 400 });
+    }
+
+    const hasItemFields = Object.keys(result.data).length > 0;
+    if (!hasItemFields && photo.value === undefined) {
       return Response.json({ error: "No fields to update" }, { status: 400 });
     }
 
@@ -74,8 +89,23 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
     const item = await prisma.item.update({
       where: { id: itemId },
-      data: result.data,
+      data: {
+        ...result.data,
+        ...(photo.value !== undefined ? { photoFileName: photo.value } : {}),
+      },
     });
+
+    // Only after the update succeeded, drop the replaced or cleared photo
+    // file. A patch that re-sends the same name keeps the file.
+    const oldPhoto = existing.photoFileName;
+    if (
+      oldPhoto &&
+      photo.value !== undefined &&
+      photo.value !== oldPhoto
+    ) {
+      await deleteUpload(oldPhoto);
+    }
+
     return Response.json({ item: serializeItem(item) });
   } catch (error) {
     console.error("PATCH /api/items/[itemId] failed:", error);
@@ -110,6 +140,12 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
     }
 
     await prisma.item.delete({ where: { id: itemId } });
+
+    // Only after the row is gone — a blocked (409) delete above returns
+    // before this, so the photo survives a failed delete.
+    if (existing.photoFileName) {
+      await deleteUpload(existing.photoFileName);
+    }
     return new Response(null, { status: 204 });
   } catch (error) {
     // Safety net: the schema's Restrict foreign key (P2003) if a look was

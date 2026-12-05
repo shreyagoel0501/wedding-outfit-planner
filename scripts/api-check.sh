@@ -1,17 +1,23 @@
 #!/usr/bin/env bash
 # Smoke checks for the weddings CRUD routes (routes 1-5), the events CRUD
-# routes (routes 6-10), and the items CRUD routes (routes 13-17).
+# routes (routes 6-10), the items CRUD routes (routes 13-17), and the photo
+# upload/serve routes (routes 18-19).
 # Usage: scripts/api-check.sh [base-url]  (default: http://localhost:3000)
 
 set -u
 
 BASE_URL="${1:-http://localhost:3000}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STAMP="$(date +%s)"
 WEDDING_ID=""
 EVENT_ID=""
 WEDDING_DELETED=0
 ITEM_ID=""
 ITEM2_ID=""
+PHOTO1_NAME=""
+PHOTO2_NAME=""
+PHOTO3_NAME=""
+BIG_PHOTO_DIR=""
 PASS_COUNT=0
 FAIL_COUNT=0
 SKIP_COUNT=0
@@ -26,6 +32,23 @@ cleanup() {
   fi
   if [ -n "$ITEM2_ID" ]; then
     curl -s -o /dev/null -X DELETE "$BASE_URL/api/items/$ITEM2_ID"
+  fi
+  # Orphan photos (only left over when a check above failed): attach each to
+  # a throwaway item and delete it, so the server removes the file.
+  for photo in "$PHOTO1_NAME" "$PHOTO2_NAME" "$PHOTO3_NAME"; do
+    if [ -n "$photo" ]; then
+      ITEM_ID=$(curl -s -X POST "$BASE_URL/api/items" \
+        -H 'Content-Type: application/json' \
+        -d "{\"name\":\"Api Check Orphan\",\"category\":\"OTHER\",\"photoFileName\":\"$photo\"}" \
+        | grep -o '"id":"[^"]*"' | head -n 1 | cut -d '"' -f 4)
+      if [ -n "$ITEM_ID" ]; then
+        curl -s -o /dev/null -X DELETE "$BASE_URL/api/items/$ITEM_ID"
+      fi
+      ITEM_ID=""
+    fi
+  done
+  if [ -n "$BIG_PHOTO_DIR" ]; then
+    rm -rf "$BIG_PHOTO_DIR"
   fi
   rm -f "$BODY_FILE"
 }
@@ -70,6 +93,10 @@ check_body() {
 
 extract_id() {
   grep -o '"id":"[^"]*"' "$BODY_FILE" | head -n 1 | cut -d '"' -f 4
+}
+
+extract_photo_name() {
+  grep -o '"photoFileName":"[^"]*"' "$BODY_FILE" | head -n 1 | cut -d '"' -f 4
 }
 
 printf 'Checking API at %s\n\n' "$BASE_URL"
@@ -237,6 +264,83 @@ check "delete an unused item" 204 "$CODE"
 CODE=$(request GET "/api/items/$ITEM2_ID")
 check "get the deleted item" 404 "$CODE"
 ITEM2_ID=""
+
+# ---- Photos (routes 18-19) ----
+# The second photo item reuses ITEM2_ID so cleanup removes it automatically.
+
+CODE=$(curl -s -o "$BODY_FILE" -w '%{http_code}' -X POST "$BASE_URL/api/uploads" -F "file=@$SCRIPT_DIR/fixtures/pixel.png")
+check "upload a valid png" 201 "$CODE"
+PHOTO1_NAME=$(extract_photo_name)
+check_body "upload response includes the photo file name" '"photoFileName":"'
+
+CODE=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/api/uploads/$PHOTO1_NAME")
+check "serve the uploaded photo" 200 "$CODE"
+
+CONTENT_TYPE=$(curl -s -o /dev/null -w '%{content_type}' "$BASE_URL/api/uploads/$PHOTO1_NAME")
+check "served photo has content type image/png" "image/png" "$CONTENT_TYPE"
+
+CODE=$(curl -s -o "$BODY_FILE" -w '%{http_code}' -X POST "$BASE_URL/api/uploads" -F "file=@$SCRIPT_DIR/fixtures/not-an-image.jpg")
+check "upload a text file named .jpg" 400 "$CODE"
+check_body "text file upload names the type rule" 'Photo must be a JPG, PNG or WebP image'
+
+BIG_PHOTO_DIR="$(mktemp -d)"
+dd if=/dev/zero of="$BIG_PHOTO_DIR/big.png" bs=1048576 count=5 2>/dev/null
+printf 'x' >> "$BIG_PHOTO_DIR/big.png"
+CODE=$(curl -s -o "$BODY_FILE" -w '%{http_code}' -X POST "$BASE_URL/api/uploads" -F "file=@$BIG_PHOTO_DIR/big.png")
+check "upload a file over 5 MB" 400 "$CODE"
+check_body "oversized upload names the 5 MB rule" 'Photo must be 5 MB or smaller'
+
+CODE=$(curl -s -o "$BODY_FILE" -w '%{http_code}' -X POST "$BASE_URL/api/uploads" -F "notfile=hello")
+check "upload with no file field" 400 "$CODE"
+
+CODE=$(request GET "/api/uploads/..%2Fpackage.json")
+check "get a path traversal file name" 404 "$CODE"
+
+CODE=$(request GET "/api/uploads/00000000-0000-0000-0000-0000000000ff.png")
+check "get an unknown uuid photo name" 404 "$CODE"
+
+PHOTO_ITEM_PAYLOAD=$(printf '{"name":"Api Check Photo Item %s","category":"BAG","photoFileName":"%s"}' "$STAMP" "$PHOTO1_NAME")
+CODE=$(request POST /api/items -H 'Content-Type: application/json' -d "$PHOTO_ITEM_PAYLOAD")
+check "create an item with the uploaded photo" 201 "$CODE"
+ITEM2_ID=$(extract_id)
+check_body "created item stores the photo file name" "\"photoFileName\":\"$PHOTO1_NAME\""
+
+CODE=$(request POST /api/items -H 'Content-Type: application/json' -d '{"name":"Api Check Ghost Photo","category":"BAG","photoFileName":"00000000-0000-0000-0000-0000000000ff.png"}')
+check "create an item with a made-up photo" 400 "$CODE"
+check_body "made-up photo message says to upload again" 'Photo not found. Upload it again.'
+
+CODE=$(curl -s -o "$BODY_FILE" -w '%{http_code}' -X POST "$BASE_URL/api/uploads" -F "file=@$SCRIPT_DIR/fixtures/pixel.png")
+check "upload a second photo" 201 "$CODE"
+PHOTO2_NAME=$(extract_photo_name)
+
+CODE=$(request PATCH "/api/items/$ITEM2_ID" -H 'Content-Type: application/json' -d "{\"photoFileName\":\"$PHOTO2_NAME\"}")
+check "patch the item to the second photo" 200 "$CODE"
+
+CODE=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/api/uploads/$PHOTO1_NAME")
+check "first photo file is gone after the patch" 404 "$CODE"
+
+CODE=$(request PATCH "/api/items/$ITEM2_ID" -H 'Content-Type: application/json' -d '{"photoFileName":null}')
+check "patch the item photo to null" 200 "$CODE"
+
+CODE=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/api/uploads/$PHOTO2_NAME")
+check "second photo file is gone after clearing" 404 "$CODE"
+
+CODE=$(curl -s -o "$BODY_FILE" -w '%{http_code}' -X POST "$BASE_URL/api/uploads" -F "file=@$SCRIPT_DIR/fixtures/pixel.png")
+check "upload a third photo" 201 "$CODE"
+PHOTO3_NAME=$(extract_photo_name)
+
+CODE=$(request PATCH "/api/items/$ITEM2_ID" -H 'Content-Type: application/json' -d "{\"photoFileName\":\"$PHOTO3_NAME\"}")
+check "patch the item to the third photo" 200 "$CODE"
+
+CODE=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/api/uploads/$PHOTO3_NAME")
+check "third photo is served" 200 "$CODE"
+
+CODE=$(request DELETE "/api/items/$ITEM2_ID")
+check "delete the item with a photo" 204 "$CODE"
+ITEM2_ID=""
+
+CODE=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/api/uploads/$PHOTO3_NAME")
+check "third photo file is gone after the item delete" 404 "$CODE"
 
 # ---- Seed data: an item already worn at events ----
 
