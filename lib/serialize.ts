@@ -40,6 +40,28 @@ export function serializeItem(item: Item) {
   };
 }
 
+// serializeItem plus where the item is worn: plannedWears counts the events
+// it is linked to and usedAt lists them sorted by date.
+export function serializeItemWithUsage(
+  item: Item & { events: Array<{ event: Event & { wedding: Wedding } }> },
+) {
+  const usedAt = sortEventsByDateTime(
+    item.events.map((link) => link.event),
+  ).map((event) => ({
+    eventId: event.id,
+    eventName: event.name,
+    date: formatDate(event.date),
+    weddingId: event.weddingId,
+    coupleNames: event.wedding.coupleNames,
+    circle: event.wedding.circle,
+  }));
+  return {
+    ...serializeItem(item),
+    usedAt,
+    plannedWears: item.events.length,
+  };
+}
+
 // Sort by date, then startTime with missing startTime last, then id as the
 // deterministic tie-break.
 export function sortEventsByDateTime<

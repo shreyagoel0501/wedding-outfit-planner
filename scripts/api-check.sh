@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Smoke checks for the weddings CRUD routes (routes 1-5) and the events CRUD
-# routes (routes 6-10).
+# Smoke checks for the weddings CRUD routes (routes 1-5), the events CRUD
+# routes (routes 6-10), and the items CRUD routes (routes 13-17).
 # Usage: scripts/api-check.sh [base-url]  (default: http://localhost:3000)
 
 set -u
@@ -10,13 +10,22 @@ STAMP="$(date +%s)"
 WEDDING_ID=""
 EVENT_ID=""
 WEDDING_DELETED=0
+ITEM_ID=""
+ITEM2_ID=""
 PASS_COUNT=0
 FAIL_COUNT=0
+SKIP_COUNT=0
 BODY_FILE="$(mktemp)"
 
 cleanup() {
   if [ -n "$WEDDING_ID" ] && [ "$WEDDING_DELETED" != "1" ]; then
     curl -s -o /dev/null -X DELETE "$BASE_URL/api/weddings/$WEDDING_ID"
+  fi
+  if [ -n "$ITEM_ID" ]; then
+    curl -s -o /dev/null -X DELETE "$BASE_URL/api/items/$ITEM_ID"
+  fi
+  if [ -n "$ITEM2_ID" ]; then
+    curl -s -o /dev/null -X DELETE "$BASE_URL/api/items/$ITEM2_ID"
   fi
   rm -f "$BODY_FILE"
 }
@@ -32,6 +41,12 @@ check() {
     FAIL_COUNT=$((FAIL_COUNT + 1))
     printf 'FAIL  %s (expected %s, got %s)\n' "$label" "$expected" "$actual"
   fi
+}
+
+# skip <label>  (for checks that depend on optional seed data)
+skip() {
+  SKIP_COUNT=$((SKIP_COUNT + 1))
+  printf 'SKIP  %s\n' "$1"
 }
 
 # request <method> <path> [extra curl args...] -> prints status code
@@ -161,7 +176,90 @@ check "get the second event after the wedding delete" 404 "$CODE"
 CODE=$(request GET "/api/weddings/$WEDDING_ID")
 check "get the deleted wedding again" 404 "$CODE"
 
-printf '\n%d passed, %d failed\n' "$PASS_COUNT" "$FAIL_COUNT"
+# ---- Items (routes 13-17) ----
+
+ITEM_PAYLOAD=$(printf '{"name":"Api Check Kurta %s","category":"OUTFIT","color":"Teal","cost":120.5,"notes":"temporary item from api-check"}' "$STAMP")
+CODE=$(request POST /api/items -H 'Content-Type: application/json' -d "$ITEM_PAYLOAD")
+check "create a valid item" 201 "$CODE"
+ITEM_ID=$(extract_id)
+
+CODE=$(request POST /api/items -H 'Content-Type: application/json' -d '{"category":"OUTFIT"}')
+check "create an item with a missing name" 400 "$CODE"
+
+CODE=$(request POST /api/items -H 'Content-Type: application/json' -d '{"name":"Top Hat","category":"HAT"}')
+check "create an item with an unknown category" 400 "$CODE"
+check_body "unknown category message lists the valid values" '"Category must be one of OUTFIT'
+
+CODE=$(request POST /api/items -H 'Content-Type: application/json' -d '{"name":"Api Check Negative","category":"BAG","cost":-5}')
+check "create an item with a negative cost" 400 "$CODE"
+
+CODE=$(request POST /api/items -H 'Content-Type: application/json' -d '{"name":"Api Check Cents","category":"BAG","cost":12.345}')
+check "create an item with cost 12.345" 400 "$CODE"
+
+ITEM2_PAYLOAD=$(printf '{"name":"Api Check Jhumkas %s","category":"jewelry","cost":75}' "$STAMP")
+CODE=$(request POST /api/items -H 'Content-Type: application/json' -d "$ITEM2_PAYLOAD")
+check "create an item with a lowercase category" 201 "$CODE"
+ITEM2_ID=$(extract_id)
+check_body "lowercase category is stored uppercase" '"category":"JEWELRY"'
+
+CODE=$(request GET /api/items)
+check "list items" 200 "$CODE"
+check_body "item list contains the new item" "\"name\":\"Api Check Kurta $STAMP\""
+check_body "item list entries include plannedWears" '"plannedWears":'
+
+CODE=$(request GET "/api/items?category=OUTFIT")
+check "list items filtered by category OUTFIT" 200 "$CODE"
+
+CODE=$(request GET "/api/items?category=HAT")
+check "list items with an unknown category filter" 400 "$CODE"
+
+CODE=$(request GET "/api/items/$ITEM_ID")
+check "get the new item" 200 "$CODE"
+check_body "new item has plannedWears 0" '"plannedWears":0'
+
+CODE=$(request GET /api/items/00000000-0000-0000-0000-000000000000)
+check "get an unknown item id" 404 "$CODE"
+
+CODE=$(request PATCH "/api/items/$ITEM_ID" -H 'Content-Type: application/json' -d '{"color":"Forest green"}')
+check "patch the item color" 200 "$CODE"
+check_body "patched color is forest green" '"color":"Forest green"'
+
+CODE=$(request PATCH "/api/items/$ITEM_ID" -H 'Content-Type: application/json' -d '{"cost":null}')
+check "patch the item cost to null" 200 "$CODE"
+check_body "patched cost is null" '"cost":null'
+
+CODE=$(request PATCH "/api/items/$ITEM_ID" -H 'Content-Type: application/json' -d '{"name":"   "}')
+check "patch the item name to whitespace" 400 "$CODE"
+
+CODE=$(request DELETE "/api/items/$ITEM2_ID")
+check "delete an unused item" 204 "$CODE"
+
+CODE=$(request GET "/api/items/$ITEM2_ID")
+check "get the deleted item" 404 "$CODE"
+ITEM2_ID=""
+
+# ---- Seed data: an item already worn at events ----
+
+CODE=$(request GET "/api/items?q=maroon")
+if grep -qF '"name":"Maroon velvet lehenga"' "$BODY_FILE"; then
+  PASS_COUNT=$((PASS_COUNT + 1))
+  printf 'PASS  find the seeded maroon lehenga with ?q=maroon\n'
+  SEED_ITEM_ID=$(extract_id)
+
+  CODE=$(request DELETE "/api/items/$SEED_ITEM_ID")
+  check "delete an item worn at events" 409 "$CODE"
+  check_body "delete 409 names where it is worn" "Worn at Priya & Arjun's Wedding Ceremony"
+
+  CODE=$(request PATCH "/api/items/$SEED_ITEM_ID" -H 'Content-Type: application/json' -d '{"category":"JEWELRY"}')
+  check "patch the category of an item worn at events" 409 "$CODE"
+  check_body "category 409 counts the looks" 'This item is in 2 looks'
+else
+  skip "find the seeded maroon lehenga with ?q=maroon (seed data not found)"
+  skip "delete an item worn at events (no seed data)"
+  skip "patch the category of an item worn at events (no seed data)"
+fi
+
+printf '\n%d passed, %d failed, %d skipped\n' "$PASS_COUNT" "$FAIL_COUNT" "$SKIP_COUNT"
 if [ "$FAIL_COUNT" -gt 0 ]; then
   exit 1
 fi
