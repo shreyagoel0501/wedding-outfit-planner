@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Smoke checks for the weddings CRUD routes (routes 1-5), the events CRUD
 # routes (routes 6-10), the look builder routes (routes 11-12), the items
-# CRUD routes (routes 13-17), and the photo upload/serve routes (routes
-# 18-19).
+# CRUD routes (routes 13-17), the photo upload/serve routes (routes
+# 18-19), and the stats route (route 20).
 # Usage: scripts/api-check.sh [base-url]  (default: http://localhost:3000)
 
 set -u
@@ -21,12 +21,24 @@ PHOTO1_NAME=""
 PHOTO2_NAME=""
 PHOTO3_NAME=""
 BIG_PHOTO_DIR=""
+STATS_ITEM_ID=""
+STATS_EVENT_ID=""
+STAT_CPW_FILE="$(mktemp)"
+STAT_MOSTWORN_FILE="$(mktemp)"
+STAT_NEVERWORN_FILE="$(mktemp)"
 PASS_COUNT=0
 FAIL_COUNT=0
 SKIP_COUNT=0
 BODY_FILE="$(mktemp)"
 
 cleanup() {
+  if [ -n "$STATS_ITEM_ID" ]; then
+    # The item blocks with a 409 while it is still linked to an event.
+    if [ -n "$STATS_EVENT_ID" ]; then
+      curl -s -o /dev/null -X DELETE "$BASE_URL/api/events/$STATS_EVENT_ID/items/$STATS_ITEM_ID"
+    fi
+    curl -s -o /dev/null -X DELETE "$BASE_URL/api/items/$STATS_ITEM_ID"
+  fi
   if [ -n "$WEDDING_ID" ] && [ "$WEDDING_DELETED" != "1" ]; then
     curl -s -o /dev/null -X DELETE "$BASE_URL/api/weddings/$WEDDING_ID"
   fi
@@ -59,7 +71,7 @@ cleanup() {
   if [ -n "$BIG_PHOTO_DIR" ]; then
     rm -rf "$BIG_PHOTO_DIR"
   fi
-  rm -f "$BODY_FILE"
+  rm -f "$BODY_FILE" "$STAT_CPW_FILE" "$STAT_MOSTWORN_FILE" "$STAT_NEVERWORN_FILE"
 }
 trap cleanup EXIT
 
@@ -97,6 +109,30 @@ check_body() {
   else
     FAIL_COUNT=$((FAIL_COUNT + 1))
     printf 'FAIL  %s (did not find %s in the response)\n' "$label" "$needle"
+  fi
+}
+
+# check_list <label> <list-file> <needle>  (needle must appear in one list)
+check_list() {
+  local label="$1" file="$2" needle="$3"
+  if grep -qF -- "$needle" "$file"; then
+    PASS_COUNT=$((PASS_COUNT + 1))
+    printf 'PASS  %s\n' "$label"
+  else
+    FAIL_COUNT=$((FAIL_COUNT + 1))
+    printf 'FAIL  %s (did not find %s in the list)\n' "$label" "$needle"
+  fi
+}
+
+# check_not_in_list <label> <list-file> <needle>  (needle must not appear)
+check_not_in_list() {
+  local label="$1" file="$2" needle="$3"
+  if grep -qF -- "$needle" "$file"; then
+    FAIL_COUNT=$((FAIL_COUNT + 1))
+    printf 'FAIL  %s (found %s in the list)\n' "$label" "$needle"
+  else
+    PASS_COUNT=$((PASS_COUNT + 1))
+    printf 'PASS  %s\n' "$label"
   fi
 }
 
@@ -481,6 +517,97 @@ if [ -n "$LOOK_SAREE_ID" ] && [ -n "$LOOK_PLUM_ID" ] && [ -n "$LOOK_JHUMKA_ID" ]
 else
   skip "look-builder checks (seed items Green silk saree / Plum printed kurta set / Kundan jhumkas not found)"
 fi
+
+# ---- Stats (route 20), after all temporary data above is deleted ----
+
+# split_stats: cut the stats body into its three lists (each key appears
+# exactly once, in the fixed response order) so the greps below stay inside
+# one list instead of matching the wrong one.
+split_stats() {
+  sed -e 's/.*"costPerWear":\[//' -e 's/\],"mostWorn".*//' "$BODY_FILE" > "$STAT_CPW_FILE"
+  sed -e 's/.*"mostWorn":\[//' -e 's/\],"neverWorn".*//' "$BODY_FILE" > "$STAT_MOSTWORN_FILE"
+  sed -e 's/.*"neverWorn":\[//' -e 's/\]}$//' "$BODY_FILE" > "$STAT_NEVERWORN_FILE"
+}
+
+CODE=$(request GET /api/stats)
+check "get the stats" 200 "$CODE"
+split_stats
+
+CODE=$(request GET "/api/items?q=saree")
+if grep -qF '"name":"Green silk saree"' "$BODY_FILE"; then
+  check_list "seeded saree is in cost per wear" "$STAT_CPW_FILE" '"name":"Green silk saree"'
+  check_list "seeded saree shows 2 planned wears at 90 per wear" "$STAT_CPW_FILE" '"plannedWears":2,"costPerWear":90}'
+  check_not_in_list "seeded saree is not in never worn" "$STAT_NEVERWORN_FILE" '"name":"Green silk saree"'
+else
+  skip "seeded saree stats checks (seed data not found)"
+fi
+
+CODE=$(request GET "/api/items?q=plum")
+if grep -qF '"name":"Plum printed kurta set"' "$BODY_FILE"; then
+  check_list "seeded plum kurta set is in never worn" "$STAT_NEVERWORN_FILE" '"name":"Plum printed kurta set"'
+else
+  skip "seeded plum kurta set is in never worn (seed data not found)"
+fi
+
+CODE=$(request GET "/api/items?q=heels")
+if grep -qF '"name":"Champagne satin heels"' "$BODY_FILE"; then
+  check_list "seeded champagne heels are in never worn" "$STAT_NEVERWORN_FILE" '"name":"Champagne satin heels"'
+else
+  skip "seeded champagne heels are in never worn (seed data not found)"
+fi
+
+# A temporary item with no cost starts unworn; linking it to a seed event
+# gives it 1 planned wear and moves it out of never worn.
+STATS_ITEM_NAME=$(printf 'Api Check Stats No-Cost %s' "$STAMP")
+STATS_ITEM_PAYLOAD=$(printf '{"name":"Api Check Stats No-Cost %s","category":"OTHER"}' "$STAMP")
+CODE=$(request POST /api/items -H 'Content-Type: application/json' -d "$STATS_ITEM_PAYLOAD")
+check "create a temporary item with no cost" 201 "$CODE"
+STATS_ITEM_ID=$(extract_id)
+
+CODE=$(request GET /api/stats)
+check "get the stats with the unworn temporary item" 200 "$CODE"
+split_stats
+
+check_list "no-cost item appears in never worn" "$STAT_NEVERWORN_FILE" "\"name\":\"$STATS_ITEM_NAME\""
+check_not_in_list "no-cost item is not in cost per wear" "$STAT_CPW_FILE" "Api Check Stats No-Cost"
+
+# A seed event to link the item to: the first event of the first seed wedding.
+SEED_EVENT_ID=""
+CODE=$(request GET /api/weddings)
+SEED_WEDDING_ID=$(grep -oE '"id":"[^"]*","coupleNames":"Priya & Arjun"' "$BODY_FILE" | head -n 1 | cut -d '"' -f 4)
+if [ -n "$SEED_WEDDING_ID" ]; then
+  CODE=$(request GET "/api/weddings/$SEED_WEDDING_ID")
+  check "get the seed wedding for the stats link" 200 "$CODE"
+  SEED_EVENT_ID=$(sed -n 's/.*"events":\[{"id":"\([^"]*\)".*/\1/p' "$BODY_FILE")
+fi
+
+if [ -n "$SEED_EVENT_ID" ]; then
+  CODE=$(request POST "/api/events/$SEED_EVENT_ID/items" -H 'Content-Type: application/json' -d "{\"itemId\":\"$STATS_ITEM_ID\"}")
+  check "link the no-cost item to a seed event" 201 "$CODE"
+  STATS_EVENT_ID="$SEED_EVENT_ID"
+
+  CODE=$(request GET /api/stats)
+  check "get the stats after the link" 200 "$CODE"
+  split_stats
+
+  check_list "linked item appears in most worn" "$STAT_MOSTWORN_FILE" "\"name\":\"$STATS_ITEM_NAME\""
+  check_list "linked item shows plannedWears 1" "$STAT_MOSTWORN_FILE" "\"cost\":null,\"photoFileName\":null,\"plannedWears\":1}"
+  check_not_in_list "linked item left never worn" "$STAT_NEVERWORN_FILE" "Api Check Stats No-Cost"
+
+  CODE=$(request DELETE "/api/events/$SEED_EVENT_ID/items/$STATS_ITEM_ID")
+  check "remove the link from the seed event" 204 "$CODE"
+  STATS_EVENT_ID=""
+else
+  skip "link the no-cost item to a seed event (seed data not found)"
+  skip "linked item appears in most worn (no seed data)"
+  skip "linked item shows plannedWears 1 (no seed data)"
+  skip "linked item left never worn (no seed data)"
+  skip "remove the link from the seed event (no seed data)"
+fi
+
+CODE=$(request DELETE "/api/items/$STATS_ITEM_ID")
+check "delete the temporary stats item" 204 "$CODE"
+STATS_ITEM_ID=""
 
 printf '\n%d passed, %d failed, %d skipped\n' "$PASS_COUNT" "$FAIL_COUNT" "$SKIP_COUNT"
 if [ "$FAIL_COUNT" -gt 0 ]; then
