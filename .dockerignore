@@ -1,0 +1,10 @@
+node_modules
+.next
+lib/generated
+.git
+.env
+.env.*
+!.env.example
+/uploads
+tsconfig.tsbuildinfo
+.DS_Store
