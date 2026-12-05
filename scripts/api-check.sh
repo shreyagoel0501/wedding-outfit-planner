@@ -344,11 +344,13 @@ check "third photo file is gone after the item delete" 404 "$CODE"
 
 # ---- Seed data: an item already worn at events ----
 
-CODE=$(request GET "/api/items?q=maroon")
-if grep -qF '"name":"Maroon velvet lehenga"' "$BODY_FILE"; then
+CODE=$(request GET "/api/items?q=saree")
+if grep -qF '"name":"Green silk saree"' "$BODY_FILE"; then
   PASS_COUNT=$((PASS_COUNT + 1))
-  printf 'PASS  find the seeded maroon lehenga with ?q=maroon\n'
+  printf 'PASS  find the seeded green silk saree with ?q=saree\n'
   SEED_ITEM_ID=$(extract_id)
+  # Save the photo name now — later requests overwrite the response body.
+  SAREE_PHOTO=$(extract_photo_name)
 
   CODE=$(request DELETE "/api/items/$SEED_ITEM_ID")
   check "delete an item worn at events" 409 "$CODE"
@@ -357,10 +359,19 @@ if grep -qF '"name":"Maroon velvet lehenga"' "$BODY_FILE"; then
   CODE=$(request PATCH "/api/items/$SEED_ITEM_ID" -H 'Content-Type: application/json' -d '{"category":"JEWELRY"}')
   check "patch the category of an item worn at events" 409 "$CODE"
   check_body "category 409 counts the looks" 'This item is in 2 looks'
+
+  if [ -n "$SAREE_PHOTO" ]; then
+    PHOTO_RESPONSE=$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$BASE_URL/api/uploads/$SAREE_PHOTO")
+    check "seeded saree photo serves 200 as image/jpeg" "200 image/jpeg" "$PHOTO_RESPONSE"
+  else
+    FAIL_COUNT=$((FAIL_COUNT + 1))
+    printf 'FAIL  seeded saree photo serves 200 as image/jpeg (no photoFileName on the saree item)\n'
+  fi
 else
-  skip "find the seeded maroon lehenga with ?q=maroon (seed data not found)"
+  skip "find the seeded green silk saree with ?q=saree (seed data not found)"
   skip "delete an item worn at events (no seed data)"
   skip "patch the category of an item worn at events (no seed data)"
+  skip "seeded saree photo serves 200 as image/jpeg (no seed data)"
 fi
 
 printf '\n%d passed, %d failed, %d skipped\n' "$PASS_COUNT" "$FAIL_COUNT" "$SKIP_COUNT"

@@ -1,15 +1,45 @@
 import "dotenv/config";
+import { copyFileSync } from "fs";
+import { randomUUID } from "crypto";
+import path from "path";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../lib/generated/prisma/client";
+import { UPLOADS_DIR, deleteUpload } from "../lib/uploads";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
+
+// Read-only source of the real outfit photos. Copies land in UPLOADS_DIR;
+// the originals in prisma/seed-photos/ are never modified or deleted.
+const SEED_PHOTOS_DIR = path.resolve(process.cwd(), "prisma", "seed-photos");
 
 function at(date: string): Date {
   return new Date(`${date}T00:00:00.000Z`);
 }
 
+// Copies a seed photo into UPLOADS_DIR under a fresh uuid.jpg name that
+// passes the strict name check in lib/uploads.ts.
+function copySeedPhoto(sourceFile: string): string {
+  const fileName = `${randomUUID()}.jpg`;
+  copyFileSync(
+    path.join(SEED_PHOTOS_DIR, sourceFile),
+    path.join(UPLOADS_DIR, fileName),
+  );
+  return fileName;
+}
+
 async function main() {
+  // Delete the photo files of any items from a previous seed before clearing
+  // the tables, so re-running never leaves stale copies in UPLOADS_DIR.
+  const previousItems = await prisma.item.findMany({
+    select: { photoFileName: true },
+  });
+  for (const item of previousItems) {
+    if (item.photoFileName) {
+      await deleteUpload(item.photoFileName);
+    }
+  }
+
   // Clear in FK-safe order so re-running never duplicates data.
   await prisma.eventItem.deleteMany();
   await prisma.event.deleteMany();
@@ -101,27 +131,56 @@ async function main() {
   const items = await Promise.all([
     prisma.item.create({
       data: {
-        name: "Maroon velvet lehenga",
+        name: "Teal bandhani kurta set",
         category: "OUTFIT",
-        color: "Deep maroon",
-        cost: "420.00",
-        notes: "Heavy but worth it. Fits with the bindi set.",
+        color: "Teal",
+        cost: "85.00",
+        photoFileName: copySeedPhoto("teal-kurta-set.jpg"),
       },
     }),
     prisma.item.create({
       data: {
-        name: "Ivory anarkali",
+        name: "Green silk saree",
         category: "OUTFIT",
-        color: "Ivory with gold trim",
-        cost: "260.00",
+        color: "Green",
+        cost: "180.00",
+        photoFileName: copySeedPhoto("green-silk-saree.jpg"),
       },
     }),
     prisma.item.create({
       data: {
-        name: "Emerald sharara set",
+        name: "Plum printed kurta set",
         category: "OUTFIT",
-        color: "Emerald green",
-        cost: "310.00",
+        color: "Plum",
+        cost: "60.00",
+        photoFileName: copySeedPhoto("plum-kurta-set.jpg"),
+      },
+    }),
+    prisma.item.create({
+      data: {
+        name: "Pink paisley co-ord set",
+        category: "OUTFIT",
+        color: "Pink",
+        cost: "70.00",
+        photoFileName: copySeedPhoto("pink-paisley-set.jpg"),
+      },
+    }),
+    prisma.item.create({
+      data: {
+        name: "Magenta gota kurta",
+        category: "OUTFIT",
+        color: "Magenta",
+        cost: "55.00",
+        photoFileName: copySeedPhoto("magenta-kurta.jpg"),
+      },
+    }),
+    prisma.item.create({
+      data: {
+        name: "Blue block-print halter top",
+        category: "OUTFIT",
+        color: "Blue",
+        cost: "35.00",
+        photoFileName: copySeedPhoto("blue-print-top.jpg"),
       },
     }),
     prisma.item.create({
@@ -169,9 +228,13 @@ async function main() {
   ]);
 
   const [
-    maroonLehenga,
-    ivoryAnarkali,
-    emeraldSharara,
+    tealKurta,
+    greenSaree,
+    // plumKurta and champagneHeels are deliberately left unlinked.
+    ,
+    pinkPaisley,
+    magentaKurta,
+    blueHalter,
     kundanJhumkas,
     goldJuttis,
     pinkPotli,
@@ -180,18 +243,19 @@ async function main() {
 
   await prisma.eventItem.createMany({
     data: [
-      // The maroon lehenga is the outfit at both weddings — repeat warning demo.
-      { eventId: pCeremony, itemId: maroonLehenga.id },
-      { eventId: mReception, itemId: maroonLehenga.id },
-      { eventId: pSangeet, itemId: ivoryAnarkali.id },
-      { eventId: mSangeet, itemId: emeraldSharara.id },
+      // The green saree is the outfit at both weddings — repeat warning demo.
+      { eventId: pCeremony, itemId: greenSaree.id },
+      { eventId: mReception, itemId: greenSaree.id },
+      { eventId: pMehndi, itemId: blueHalter.id },
+      { eventId: pSangeet, itemId: pinkPaisley.id },
+      { eventId: mHaldi, itemId: magentaKurta.id },
+      { eventId: mSangeet, itemId: tealKurta.id },
       // Accessories, some shared across events and weddings.
-      { eventId: pSangeet, itemId: kundanJhumkas.id },
-      { eventId: pCeremony, itemId: kundanJhumkas.id },
-      { eventId: mReception, itemId: kundanJhumkas.id },
       { eventId: pMehndi, itemId: goldJuttis.id },
       { eventId: mHaldi, itemId: goldJuttis.id },
       { eventId: pMehndi, itemId: mirrorDupatta.id },
+      { eventId: pSangeet, itemId: kundanJhumkas.id },
+      { eventId: mReception, itemId: kundanJhumkas.id },
       { eventId: mReception, itemId: pinkPotli.id },
     ],
   });
