@@ -1,4 +1,4 @@
-import type { Event, Wedding } from "./generated/prisma/client";
+import type { Event, Item, Wedding } from "./generated/prisma/client";
 import { formatDate } from "./dates";
 
 export function serializeWedding(
@@ -25,6 +25,18 @@ export function serializeEvent(event: Event) {
     date: formatDate(event.date),
     startTime: event.startTime,
     dressCode: event.dressCode,
+  };
+}
+
+export function serializeItem(item: Item) {
+  return {
+    id: item.id,
+    name: item.name,
+    category: item.category,
+    color: item.color,
+    cost: item.cost === null ? null : Number(item.cost.toFixed(2)),
+    photoFileName: item.photoFileName,
+    notes: item.notes,
   };
 }
 

@@ -1,7 +1,9 @@
-import { parseDateString } from "./dates";
+import { formatDate, parseDateString } from "./dates";
 
 const MAX_SHORT_TEXT = 100;
 const MAX_NOTES = 1000;
+const MAX_DRESS_CODE = 200;
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export interface WeddingInputData {
   coupleNames: string;
@@ -14,6 +16,15 @@ export interface WeddingInputData {
 
 export type PartialWeddingInputData = Partial<WeddingInputData>;
 
+export interface EventInputData {
+  name: string;
+  date: Date;
+  startTime?: string | null;
+  dressCode?: string | null;
+}
+
+export type PartialEventInputData = Partial<EventInputData>;
+
 export type ValidationResult<T> =
   | { ok: true; data: T }
   | { ok: false; errors: Record<string, string> };
@@ -23,6 +34,13 @@ export interface ValidateWeddingOptions {
   partial?: boolean;
   // Existing saved dates, used to check the date order in partial mode.
   current?: { startDate?: Date; endDate?: Date };
+}
+
+export interface ValidateEventOptions {
+  // When true, only the fields present in the body are validated (PATCH).
+  partial?: boolean;
+  // The wedding's date range; an event date must fall inside it (inclusive).
+  weddingRange?: { startDate: Date; endDate: Date };
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -179,4 +197,100 @@ export function validateWeddingInput(
     return { ok: false, errors };
   }
   return { ok: true, data: data as WeddingInputData | PartialWeddingInputData };
+}
+
+// startTime: optional "HH:MM" in 24-hour time; null or "" clears it (null).
+function validateEventTime(
+  body: Record<string, unknown>,
+  errors: Record<string, string>,
+): string | null | undefined {
+  const raw = body.startTime;
+  if (raw === undefined) return undefined;
+  if (raw === null) return null;
+  if (typeof raw !== "string") {
+    errors.startTime = "Start time must be in HH:MM 24-hour format";
+    return undefined;
+  }
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) return null;
+  if (!TIME_PATTERN.test(trimmed)) {
+    errors.startTime = "Start time must be in HH:MM 24-hour format";
+    return undefined;
+  }
+  return trimmed;
+}
+
+// dressCode: optional and nullable; an empty string is stored as null.
+function validateDressCode(
+  body: Record<string, unknown>,
+  errors: Record<string, string>,
+): string | null | undefined {
+  const raw = body.dressCode;
+  if (raw === undefined) return undefined;
+  if (raw === null) return null;
+  if (typeof raw !== "string") {
+    errors.dressCode = "Dress code must be text";
+    return undefined;
+  }
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) return null;
+  if (trimmed.length > MAX_DRESS_CODE) {
+    errors.dressCode = `Dress code must be at most ${MAX_DRESS_CODE} characters`;
+    return undefined;
+  }
+  return trimmed;
+}
+
+export function validateEventInput(
+  body: unknown,
+  options?: { partial?: false } & ValidateEventOptions,
+): ValidationResult<EventInputData>;
+export function validateEventInput(
+  body: unknown,
+  options: { partial: true } & ValidateEventOptions,
+): ValidationResult<PartialEventInputData>;
+export function validateEventInput(
+  body: unknown,
+  options?: ValidateEventOptions,
+): ValidationResult<EventInputData | PartialEventInputData> {
+  if (!isPlainObject(body)) {
+    return { ok: false, errors: { body: "Request body must be a JSON object" } };
+  }
+  const partial = options?.partial ?? false;
+  const errors: Record<string, string> = {};
+  const data: Record<string, unknown> = {};
+
+  const failWhenMissing = !partial;
+  const name = validateRequiredText(
+    body, "name", "Name is required", "Name",
+    errors, failWhenMissing,
+  );
+  if (name !== undefined) data.name = name;
+
+  const date = validateDateField(body, "date", "Date", errors, failWhenMissing);
+  if (date) data.date = date;
+
+  const startTime = validateEventTime(body, errors);
+  if (startTime !== undefined) data.startTime = startTime;
+
+  const dressCode = validateDressCode(body, errors);
+  if (dressCode !== undefined) data.dressCode = dressCode;
+
+  const range = options?.weddingRange;
+  const newDate = data.date as Date | undefined;
+  if (range && newDate) {
+    const start = formatDate(range.startDate);
+    const end = formatDate(range.endDate);
+    if (
+      newDate.getTime() < range.startDate.getTime() ||
+      newDate.getTime() > range.endDate.getTime()
+    ) {
+      errors.date = `Date must be between ${start} and ${end}`;
+    }
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return { ok: false, errors };
+  }
+  return { ok: true, data: data as EventInputData | PartialEventInputData };
 }
