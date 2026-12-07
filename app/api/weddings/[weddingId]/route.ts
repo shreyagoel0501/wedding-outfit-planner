@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import {
-  serializeEvent,
+  serializeEventWithItems,
   serializeWedding,
   sortEventsByDateTime,
 } from "@/lib/serialize";
@@ -17,14 +17,16 @@ export async function GET(_request: Request, { params }: RouteParams) {
     const { weddingId } = await params;
     const wedding = await prisma.wedding.findUnique({
       where: { id: weddingId },
-      include: { events: true },
+      include: {
+        events: { include: { items: { include: { item: true } } } },
+      },
     });
     if (!wedding) return weddingNotFound();
 
     const events = sortEventsByDateTime(wedding.events);
     return Response.json({
       wedding: serializeWedding(wedding),
-      events: events.map(serializeEvent),
+      events: events.map(serializeEventWithItems),
     });
   } catch (error) {
     console.error("GET /api/weddings/[weddingId] failed:", error);

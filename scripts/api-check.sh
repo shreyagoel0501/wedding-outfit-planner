@@ -579,6 +579,8 @@ if [ -n "$SEED_WEDDING_ID" ]; then
   CODE=$(request GET "/api/weddings/$SEED_WEDDING_ID")
   check "get the seed wedding for the stats link" 200 "$CODE"
   SEED_EVENT_ID=$(sed -n 's/.*"events":\[{"id":"\([^"]*\)".*/\1/p' "$BODY_FILE")
+  check_body "seed wedding events include the outfit Green silk saree" '"name":"Green silk saree","category":"OUTFIT"'
+  check_body "seed wedding event items are the look shape" '"items":[{"id":"'
 fi
 
 if [ -n "$SEED_EVENT_ID" ]; then

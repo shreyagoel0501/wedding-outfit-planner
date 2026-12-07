@@ -8,6 +8,7 @@ import { HangerIcon, RingIcon, ScarfIcon, TagIcon } from "@/components/icons";
 import { PixelButton, pixelButtonClass } from "@/components/PixelButton";
 import { Window } from "@/components/Window";
 import { ApiError, apiFetch } from "@/lib/api";
+import { prettyDate, todayString } from "@/lib/dates";
 
 type Wedding = {
   id: string;
@@ -23,36 +24,6 @@ type Stats = {
   mostWorn: unknown[];
   neverWorn: unknown[];
 };
-
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-function prettyDate(iso: string): string {
-  const [year, month, day] = iso.split("-").map(Number);
-  if (!year || !month || !day) {
-    return iso;
-  }
-  return `${MONTHS[month - 1]} ${day}, ${year}`;
-}
-
-function todayString(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
-}
 
 function StatTile({
   icon,

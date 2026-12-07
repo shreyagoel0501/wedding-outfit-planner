@@ -151,7 +151,12 @@ function validateDateField(
     errors[field] = `${label} must be a real date in YYYY-MM-DD format`;
     return undefined;
   }
-  const parsed = parseDateString(raw);
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) {
+    errors[field] = `${label} is required`;
+    return undefined;
+  }
+  const parsed = parseDateString(trimmed);
   if (parsed === null) {
     errors[field] = `${label} must be a real date in YYYY-MM-DD format`;
     return undefined;

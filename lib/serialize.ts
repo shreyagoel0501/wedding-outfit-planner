@@ -28,6 +28,30 @@ export function serializeEvent(event: Event) {
   };
 }
 
+// serializeEvent plus the look: the linked items as { id, name, category,
+// photoFileName }, the OUTFIT first and accessories after it by name.
+export function serializeEventWithItems(
+  event: Event & { items: Array<{ item: Item }> },
+) {
+  const links = [...event.items].sort((a, b) => {
+    const aIsOutfit = a.item.category === "OUTFIT";
+    const bIsOutfit = b.item.category === "OUTFIT";
+    if (aIsOutfit !== bIsOutfit) {
+      return aIsOutfit ? -1 : 1;
+    }
+    return a.item.name < b.item.name ? -1 : a.item.name > b.item.name ? 1 : 0;
+  });
+  return {
+    ...serializeEvent(event),
+    items: links.map((link) => ({
+      id: link.item.id,
+      name: link.item.name,
+      category: link.item.category,
+      photoFileName: link.item.photoFileName,
+    })),
+  };
+}
+
 export function serializeItem(item: Item) {
   return {
     id: item.id,

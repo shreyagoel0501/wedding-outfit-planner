@@ -31,14 +31,26 @@ const CATEGORY_META: Record<
   OTHER: { label: "Other", bgClass: "bg-cat-other", Icon: TagIcon },
 };
 
-export function CategoryBadge({ category }: { category: string }) {
+type CategoryBadgeProps = {
+  category: string;
+  // Overrides the category label, e.g. an item's name on a look.
+  label?: string;
+  small?: boolean;
+};
+
+export function CategoryBadge({ category, label, small = false }: CategoryBadgeProps) {
   const meta = CATEGORY_META[category as ItemCategory] ?? CATEGORY_META.OTHER;
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border-2 border-plum px-2.5 py-0.5 text-sm leading-snug text-plum ${meta.bgClass}`}
+      className={`inline-flex items-center gap-1 rounded-full border-2 border-plum leading-snug text-plum ${meta.bgClass} ${
+        small ? "px-2 py-0 text-xs" : "px-2.5 py-0.5 text-sm"
+      }`}
     >
-      <meta.Icon className="h-3.5 w-3.5" aria-hidden="true" />
-      {meta.label}
+      <meta.Icon
+        className={small ? "h-3 w-3" : "h-3.5 w-3.5"}
+        aria-hidden="true"
+      />
+      {label ?? meta.label}
     </span>
   );
 }
