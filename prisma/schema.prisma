@@ -48,7 +48,6 @@ model Item {
   name          String
   category      ItemCategory
   color         String?
-  cost          Decimal?     @db.Decimal(10, 2) // USD
   photoFileName String?
   notes         String?
   events        EventItem[]

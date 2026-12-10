@@ -16,7 +16,6 @@ export type ClosetItem = {
   name: string;
   category: string;
   color: string | null;
-  cost: number | null;
   photoFileName: string | null;
   notes: string | null;
   usedAt: ClosetItemUsedAt[];

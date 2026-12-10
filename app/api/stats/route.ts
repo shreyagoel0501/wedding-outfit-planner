@@ -19,7 +19,6 @@ export async function GET() {
 
     type StatItem = ReturnType<typeof serializeStatItem>;
 
-    const costPerWear: Array<StatItem & { costPerWear: number }> = [];
     const worn: StatItem[] = [];
     const neverWorn: StatItem[] = [];
     for (const item of items) {
@@ -29,20 +28,7 @@ export async function GET() {
         continue;
       }
       worn.push(serializeStatItem(item, plannedWears));
-      if (item.cost !== null) {
-        costPerWear.push({
-          ...serializeStatItem(item, plannedWears),
-          costPerWear: Number((Number(item.cost) / plannedWears).toFixed(2)),
-        });
-      }
     }
-
-    costPerWear.sort((a, b) => {
-      if (a.costPerWear !== b.costPerWear) {
-        return a.costPerWear - b.costPerWear;
-      }
-      return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
-    });
 
     const mostWorn = worn
       .sort((a, b) => {
@@ -53,7 +39,7 @@ export async function GET() {
       })
       .slice(0, 5);
 
-    return Response.json({ costPerWear, mostWorn, neverWorn });
+    return Response.json({ mostWorn, neverWorn });
   } catch (error) {
     console.error("GET /api/stats failed:", error);
     return Response.json({ error: "Something went wrong" }, { status: 500 });

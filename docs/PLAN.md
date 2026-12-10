@@ -64,7 +64,6 @@ model Item {
   name          String
   category      ItemCategory
   color         String?
-  cost          Decimal?     @db.Decimal(10, 2) // USD
   photoFileName String?
   notes         String?
   events        EventItem[]
@@ -141,7 +140,7 @@ Route 11 check order:
 | # | Method & path | Input | Success | Errors |
 |---|---|---|---|---|
 | 13 | `GET /api/items?category=&q=` | query filters | `200 { items: [{ ...item, usedAt: [{ eventId, eventName, weddingId, coupleNames, circle, date }] }] }` | – |
-| 14 | `POST /api/items` | `{ name, category, color?, cost?, notes?, photoFileName? }` | `201 { item }` | `400` |
+| 14 | `POST /api/items` | `{ name, category, color?, notes?, photoFileName? }` | `201 { item }` | `400` |
 | 15 | `GET /api/items/[itemId]` | – | `200 { item, usedAt }` | `404` |
 | 16 | `PATCH /api/items/[itemId]` | partial of create input | `200 { item }` | `400`, `404`, `409` if category changes while the item is on any event |
 | 17 | `DELETE /api/items/[itemId]` | – | `204` (photo file deleted too) | `404`, `409` if used at any event: "Worn at X's mehndi — remove it from that look first" |
@@ -160,11 +159,10 @@ Route 11 check order:
 
 | # | Method & path | Input | Success | Errors |
 |---|---|---|---|---|
-| 20 | `GET /api/stats` | – | `200 { costPerWear, mostWorn, neverWorn }` | – |
+| 20 | `GET /api/stats` | – | `200 { mostWorn, neverWorn }` | – |
 
 - wears = number of events an item is linked to (group by `itemId` on EventItem), labeled
   **"planned wears"** — past and future events both count, per decision.
-- `costPerWear`: items with a cost and ≥ 1 planned wear → `cost / plannedWears`.
 - `mostWorn`: top items by planned wears. `neverWorn`: items with zero links.
 
 ## 4. Pages & components
@@ -178,7 +176,7 @@ All pages are `"use client"` and fetch via `lib/api.ts`.
 | `/weddings/[weddingId]` | Wedding info, event cards, add/edit event modal, delete wedding (same `ConfirmDialog`) |
 | `/weddings/[weddingId]/events/[eventId]` | Look builder: outfit slot + accessories, item picker, repeat warning dialog |
 | `/closet` | Browse view above the grid: one large `DressForm` with ‹ › arrow buttons to flip through items in the selected tab; below it, item grid, category filter tabs, add/edit item modal with photo upload |
-| `/stats` | Cost per wear, most worn, never worn |
+| `/stats` | Most worn, never worn |
 
 Shared components (`components/`):
 
@@ -224,7 +222,7 @@ Early-2000s desktop aesthetic, pink and purple palette.
 ### A. Stock the closet
 
 1. Go to `/closet` → "Add item".
-2. Fill name, category, color, cost, notes; pick a photo → `PhotoUploader` POSTs to
+2. Fill name, category, color, notes; pick a photo → `PhotoUploader` POSTs to
    `/api/uploads` and the form holds the returned `photoFileName`.
 3. Save → `POST /api/items` → card appears in the grid with its thumbnail; category tabs filter.
 4. Later: edit (route 16 — replacing the photo deletes the old file) or delete (route 17 —
@@ -281,10 +279,11 @@ Early-2000s desktop aesthetic, pink and purple palette.
    (e.g., changing a wedding's circle) never re-check past decisions.
 4. **No outfit swap.** Replace = remove (event briefly has no outfit) then add; two requests, per your decision.
 5. **Confirm isn't atomic.** State can change between warning and confirm; single user makes this unlikely. Slot/duplicate checks re-run on confirm, but the repeat warning is skipped by design.
-6. **Deleting a wedding** cascades events and links, so items lose "worn at" history and stats (cost per wear) silently change.
+6. **Deleting a wedding** cascades events and links, so items lose "worn at" history and stats
+   (most worn) silently change.
 7. **Orphan photo files**: uploads abandoned before saving an item stay on disk (no cleanup); also `/api/uploads` is unauthenticated — fine locally, risky if ever exposed.
 8. **Events are date + optional HH:MM** — enough for sorting, but no duration or timezone
    semantics; two events on the same date and time sort by id.
-9. **Stats use planned wears** (past + future events, per decision), so cost per wear and "most
-   worn" shift as events are added or removed during the season.
+9. **Stats use planned wears** (past + future events, per decision), so "most worn" shifts as
+   events are added or removed during the season.
 10. **5 MB limit** is enforced server-side per file; fine in local Docker, but any reverse proxy in front later may cap request bodies lower.

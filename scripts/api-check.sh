@@ -23,7 +23,6 @@ PHOTO3_NAME=""
 BIG_PHOTO_DIR=""
 STATS_ITEM_ID=""
 STATS_EVENT_ID=""
-STAT_CPW_FILE="$(mktemp)"
 STAT_MOSTWORN_FILE="$(mktemp)"
 STAT_NEVERWORN_FILE="$(mktemp)"
 PASS_COUNT=0
@@ -71,7 +70,7 @@ cleanup() {
   if [ -n "$BIG_PHOTO_DIR" ]; then
     rm -rf "$BIG_PHOTO_DIR"
   fi
-  rm -f "$BODY_FILE" "$STAT_CPW_FILE" "$STAT_MOSTWORN_FILE" "$STAT_NEVERWORN_FILE"
+  rm -f "$BODY_FILE" "$STAT_MOSTWORN_FILE" "$STAT_NEVERWORN_FILE"
 }
 trap cleanup EXIT
 
@@ -250,7 +249,7 @@ check "get the deleted wedding again" 404 "$CODE"
 
 # ---- Items (routes 13-17) ----
 
-ITEM_PAYLOAD=$(printf '{"name":"Api Check Kurta %s","category":"OUTFIT","color":"Teal","cost":120.5,"notes":"temporary item from api-check"}' "$STAMP")
+ITEM_PAYLOAD=$(printf '{"name":"Api Check Kurta %s","category":"OUTFIT","color":"Teal","notes":"temporary item from api-check"}' "$STAMP")
 CODE=$(request POST /api/items -H 'Content-Type: application/json' -d "$ITEM_PAYLOAD")
 check "create a valid item" 201 "$CODE"
 ITEM_ID=$(extract_id)
@@ -262,13 +261,7 @@ CODE=$(request POST /api/items -H 'Content-Type: application/json' -d '{"name":"
 check "create an item with an unknown category" 400 "$CODE"
 check_body "unknown category message lists the valid values" '"Category must be one of OUTFIT'
 
-CODE=$(request POST /api/items -H 'Content-Type: application/json' -d '{"name":"Api Check Negative","category":"BAG","cost":-5}')
-check "create an item with a negative cost" 400 "$CODE"
-
-CODE=$(request POST /api/items -H 'Content-Type: application/json' -d '{"name":"Api Check Cents","category":"BAG","cost":12.345}')
-check "create an item with cost 12.345" 400 "$CODE"
-
-ITEM2_PAYLOAD=$(printf '{"name":"Api Check Jhumkas %s","category":"jewelry","cost":75}' "$STAMP")
+ITEM2_PAYLOAD=$(printf '{"name":"Api Check Jhumkas %s","category":"jewelry"}' "$STAMP")
 CODE=$(request POST /api/items -H 'Content-Type: application/json' -d "$ITEM2_PAYLOAD")
 check "create an item with a lowercase category" 201 "$CODE"
 ITEM2_ID=$(extract_id)
@@ -288,6 +281,7 @@ check "list items with an unknown category filter" 400 "$CODE"
 CODE=$(request GET "/api/items/$ITEM_ID")
 check "get the new item" 200 "$CODE"
 check_body "new item has plannedWears 0" '"plannedWears":0'
+check_not_in_list "item response has no cost key" "$BODY_FILE" '"cost":'
 
 CODE=$(request GET /api/items/00000000-0000-0000-0000-000000000000)
 check "get an unknown item id" 404 "$CODE"
@@ -295,10 +289,6 @@ check "get an unknown item id" 404 "$CODE"
 CODE=$(request PATCH "/api/items/$ITEM_ID" -H 'Content-Type: application/json' -d '{"color":"Forest green"}')
 check "patch the item color" 200 "$CODE"
 check_body "patched color is forest green" '"color":"Forest green"'
-
-CODE=$(request PATCH "/api/items/$ITEM_ID" -H 'Content-Type: application/json' -d '{"cost":null}')
-check "patch the item cost to null" 200 "$CODE"
-check_body "patched cost is null" '"cost":null'
 
 CODE=$(request PATCH "/api/items/$ITEM_ID" -H 'Content-Type: application/json' -d '{"name":"   "}')
 check "patch the item name to whitespace" 400 "$CODE"
@@ -520,23 +510,21 @@ fi
 
 # ---- Stats (route 20), after all temporary data above is deleted ----
 
-# split_stats: cut the stats body into its three lists (each key appears
+# split_stats: cut the stats body into its two lists (each key appears
 # exactly once, in the fixed response order) so the greps below stay inside
 # one list instead of matching the wrong one.
 split_stats() {
-  sed -e 's/.*"costPerWear":\[//' -e 's/\],"mostWorn".*//' "$BODY_FILE" > "$STAT_CPW_FILE"
   sed -e 's/.*"mostWorn":\[//' -e 's/\],"neverWorn".*//' "$BODY_FILE" > "$STAT_MOSTWORN_FILE"
   sed -e 's/.*"neverWorn":\[//' -e 's/\]}$//' "$BODY_FILE" > "$STAT_NEVERWORN_FILE"
 }
 
 CODE=$(request GET /api/stats)
 check "get the stats" 200 "$CODE"
+check_not_in_list "stats response has no costPerWear key" "$BODY_FILE" '"costPerWear"'
 split_stats
 
 CODE=$(request GET "/api/items?q=saree")
 if grep -qF '"name":"Green silk saree"' "$BODY_FILE"; then
-  check_list "seeded saree is in cost per wear" "$STAT_CPW_FILE" '"name":"Green silk saree"'
-  check_list "seeded saree shows 2 planned wears at 90 per wear" "$STAT_CPW_FILE" '"plannedWears":2,"costPerWear":90}'
   check_not_in_list "seeded saree is not in never worn" "$STAT_NEVERWORN_FILE" '"name":"Green silk saree"'
 else
   skip "seeded saree stats checks (seed data not found)"
@@ -556,20 +544,19 @@ else
   skip "seeded champagne heels are in never worn (seed data not found)"
 fi
 
-# A temporary item with no cost starts unworn; linking it to a seed event
-# gives it 1 planned wear and moves it out of never worn.
-STATS_ITEM_NAME=$(printf 'Api Check Stats No-Cost %s' "$STAMP")
-STATS_ITEM_PAYLOAD=$(printf '{"name":"Api Check Stats No-Cost %s","category":"OTHER"}' "$STAMP")
+# A temporary item starts unworn; linking it to a seed event gives it
+# 1 planned wear and moves it out of never worn.
+STATS_ITEM_NAME=$(printf 'Api Check Stats Item %s' "$STAMP")
+STATS_ITEM_PAYLOAD=$(printf '{"name":"Api Check Stats Item %s","category":"OTHER"}' "$STAMP")
 CODE=$(request POST /api/items -H 'Content-Type: application/json' -d "$STATS_ITEM_PAYLOAD")
-check "create a temporary item with no cost" 201 "$CODE"
+check "create a temporary stats item" 201 "$CODE"
 STATS_ITEM_ID=$(extract_id)
 
 CODE=$(request GET /api/stats)
 check "get the stats with the unworn temporary item" 200 "$CODE"
 split_stats
 
-check_list "no-cost item appears in never worn" "$STAT_NEVERWORN_FILE" "\"name\":\"$STATS_ITEM_NAME\""
-check_not_in_list "no-cost item is not in cost per wear" "$STAT_CPW_FILE" "Api Check Stats No-Cost"
+check_list "temporary item appears in never worn" "$STAT_NEVERWORN_FILE" "\"name\":\"$STATS_ITEM_NAME\""
 
 # A seed event to link the item to: the first event of the first seed wedding.
 SEED_EVENT_ID=""
@@ -585,7 +572,7 @@ fi
 
 if [ -n "$SEED_EVENT_ID" ]; then
   CODE=$(request POST "/api/events/$SEED_EVENT_ID/items" -H 'Content-Type: application/json' -d "{\"itemId\":\"$STATS_ITEM_ID\"}")
-  check "link the no-cost item to a seed event" 201 "$CODE"
+  check "link the temporary item to a seed event" 201 "$CODE"
   STATS_EVENT_ID="$SEED_EVENT_ID"
 
   CODE=$(request GET /api/stats)
@@ -593,14 +580,14 @@ if [ -n "$SEED_EVENT_ID" ]; then
   split_stats
 
   check_list "linked item appears in most worn" "$STAT_MOSTWORN_FILE" "\"name\":\"$STATS_ITEM_NAME\""
-  check_list "linked item shows plannedWears 1" "$STAT_MOSTWORN_FILE" "\"cost\":null,\"photoFileName\":null,\"plannedWears\":1}"
-  check_not_in_list "linked item left never worn" "$STAT_NEVERWORN_FILE" "Api Check Stats No-Cost"
+  check_list "linked item shows plannedWears 1" "$STAT_MOSTWORN_FILE" '"photoFileName":null,"plannedWears":1}'
+  check_not_in_list "linked item left never worn" "$STAT_NEVERWORN_FILE" "Api Check Stats Item"
 
   CODE=$(request DELETE "/api/events/$SEED_EVENT_ID/items/$STATS_ITEM_ID")
   check "remove the link from the seed event" 204 "$CODE"
   STATS_EVENT_ID=""
 else
-  skip "link the no-cost item to a seed event (seed data not found)"
+  skip "link the temporary item to a seed event (seed data not found)"
   skip "linked item appears in most worn (no seed data)"
   skip "linked item shows plannedWears 1 (no seed data)"
   skip "linked item left never worn (no seed data)"

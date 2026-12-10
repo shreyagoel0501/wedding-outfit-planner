@@ -4,7 +4,6 @@ const MAX_SHORT_TEXT = 100;
 const MAX_NOTES = 1000;
 const MAX_DRESS_CODE = 200;
 const MAX_COLOR = 50;
-const MAX_COST = 100000;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export const ITEM_CATEGORIES = [
@@ -44,7 +43,6 @@ export interface ItemInputData {
   name: string;
   category: ItemCategoryValue;
   color?: string | null;
-  cost?: number | null;
   notes?: string | null;
 }
 
@@ -377,34 +375,6 @@ function validateItemColor(
   return trimmed;
 }
 
-// cost: an optional number, 0 up to 100000, whole cents only. null clears it.
-function validateItemCost(
-  body: Record<string, unknown>,
-  errors: Record<string, string>,
-): number | null | undefined {
-  const raw = body.cost;
-  if (raw === undefined) return undefined;
-  if (raw === null) return null;
-  if (typeof raw !== "number" || !Number.isFinite(raw)) {
-    errors.cost = "Cost must be a number";
-    return undefined;
-  }
-  if (raw < 0) {
-    errors.cost = "Cost can't be negative";
-    return undefined;
-  }
-  if (raw > MAX_COST) {
-    errors.cost = `Cost must be at most ${MAX_COST}`;
-    return undefined;
-  }
-  // At most 2 decimal places; the epsilon tolerates float rounding (12.34*100).
-  if (Math.abs(raw * 100 - Math.round(raw * 100)) > 1e-9) {
-    errors.cost = "Cost can have at most 2 decimal places";
-    return undefined;
-  }
-  return raw;
-}
-
 export interface EventItemInputData {
   itemId: string;
   confirm?: boolean;
@@ -477,9 +447,6 @@ export function validateItemInput(
 
   const color = validateItemColor(body, errors);
   if (color !== undefined) data.color = color;
-
-  const cost = validateItemCost(body, errors);
-  if (cost !== undefined) data.cost = cost;
 
   const notes = validateNotes(body, errors);
   if (notes !== undefined) data.notes = notes;

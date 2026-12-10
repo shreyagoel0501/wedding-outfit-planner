@@ -15,7 +15,6 @@ type ItemFormValues = {
   name: string;
   category: string;
   color: string;
-  cost: string;
   notes: string;
 };
 
@@ -33,14 +32,12 @@ export function ItemForm({ item, onClose, onSaved }: ItemFormProps) {
           name: item.name,
           category: item.category,
           color: item.color ?? "",
-          cost: item.cost === null ? "" : String(item.cost),
           notes: item.notes ?? "",
         }
       : {
           name: "",
           category: "OUTFIT",
           color: "",
-          cost: "",
           notes: "",
         },
   );
@@ -77,21 +74,10 @@ export function ItemForm({ item, onClose, onSaved }: ItemFormProps) {
     event.preventDefault();
     if (saving || uploading) return;
 
-    const trimmedCost = values.cost.trim();
-    let cost: number | null = null;
-    if (trimmedCost !== "") {
-      cost = Number(trimmedCost);
-      if (!Number.isFinite(cost)) {
-        setFieldErrors({ cost: "Cost must be a number" });
-        return;
-      }
-    }
-
     const body = {
       name: values.name.trim(),
       category: values.category,
       color: values.color.trim() === "" ? null : values.color.trim(),
-      cost,
       notes: values.notes.trim() === "" ? null : values.notes.trim(),
       photoFileName,
     };
@@ -180,33 +166,18 @@ export function ItemForm({ item, onClose, onSaved }: ItemFormProps) {
               </select>
             )}
           </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Color" error={fieldErrors.color}>
-              {(aria) => (
-                <input
-                  {...aria}
-                  type="text"
-                  autoComplete="off"
-                  placeholder="Green"
-                  value={values.color}
-                  onChange={(e) => setField("color", e.target.value)}
-                />
-              )}
-            </Field>
-            <Field label="Cost (USD)" error={fieldErrors.cost}>
-              {(aria) => (
-                <input
-                  {...aria}
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  placeholder="85"
-                  value={values.cost}
-                  onChange={(e) => setField("cost", e.target.value)}
-                />
-              )}
-            </Field>
-          </div>
+          <Field label="Color" error={fieldErrors.color}>
+            {(aria) => (
+              <input
+                {...aria}
+                type="text"
+                autoComplete="off"
+                placeholder="Green"
+                value={values.color}
+                onChange={(e) => setField("color", e.target.value)}
+              />
+            )}
+          </Field>
           <Field label="Notes" error={fieldErrors.notes}>
             {(aria) => (
               <textarea

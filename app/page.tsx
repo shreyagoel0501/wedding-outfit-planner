@@ -20,7 +20,6 @@ type Wedding = {
 };
 
 type Stats = {
-  costPerWear: unknown[];
   mostWorn: unknown[];
   neverWorn: unknown[];
 };

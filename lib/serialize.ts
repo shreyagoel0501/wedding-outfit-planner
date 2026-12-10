@@ -58,7 +58,6 @@ export function serializeItem(item: Item) {
     name: item.name,
     category: item.category,
     color: item.color,
-    cost: item.cost === null ? null : Number(item.cost.toFixed(2)),
     photoFileName: item.photoFileName,
     notes: item.notes,
   };
@@ -88,15 +87,13 @@ export function serializeItemWithUsage(
 
 // Stats entry: the fields the stats page needs plus plannedWears, the number
 // of events the item is linked to (counted with one grouped query on
-// EventItem, not from item.events). The cost per wear route adds its
-// costPerWear field on top.
+// EventItem, not from item.events).
 export function serializeStatItem(item: Item, plannedWears: number) {
   return {
     id: item.id,
     name: item.name,
     category: item.category,
     color: item.color,
-    cost: item.cost === null ? null : Number(item.cost.toFixed(2)),
     photoFileName: item.photoFileName,
     plannedWears,
   };

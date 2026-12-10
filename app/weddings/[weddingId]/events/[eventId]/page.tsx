@@ -28,7 +28,6 @@ type LookItem = {
   name: string;
   category: string;
   color: string | null;
-  cost: number | null;
   photoFileName: string | null;
   notes: string | null;
 };
