@@ -161,7 +161,7 @@ export default function ClosetPage() {
       ) : (
         <div className="masonry">
           {filtered.map((item) => (
-            <PinCard key={item.id} item={item}>
+            <PinCard key={item.id} item={item} onEdit={() => openEdit(item)}>
               <div className="pinActions">
                 <button
                   type="button"

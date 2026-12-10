@@ -266,12 +266,11 @@
   font-weight: 600;
   font-size: 13px;
 }
-/* The equip pill and the pin action pills hide behind hover on wide
-   pointer screens only; on touch screens and below 760px they are always
-   visible and reachable. */
+/* Only the home board's equip pill hides behind hover, and only on wide
+   pointer screens; on touch screens and below 760px it is always visible
+   and reachable. The closet pins' Edit / Delete pills never hide. */
 @media (hover: hover) and (pointer: fine) and (min-width: 761px) {
-  .ph .equip,
-  .pin .pinActions {
+  .ph .equip {
     opacity: 0;
     transform: translateY(-4px);
     transition:
@@ -279,9 +278,7 @@
       transform 0.18s ease;
   }
   .pin:hover .equip,
-  .pin:focus-within .equip,
-  .pin:hover .pinActions,
-  .pin:focus-within .pinActions {
+  .pin:focus-within .equip {
     opacity: 1;
     transform: none;
   }
@@ -314,6 +311,22 @@
   background: var(--color-rani);
   border-color: var(--color-rani);
   color: #fff;
+}
+/* Closet pins: the photo and the fabric label are edit buttons. The photo
+   button strips the browser's button chrome; the label button keeps .label's
+   own padding, border and background and only fixes the button defaults
+   that .label does not set itself. */
+.phBtn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.labelBtn {
+  text-align: left;
+  cursor: pointer;
 }
 .label {
   position: relative;
