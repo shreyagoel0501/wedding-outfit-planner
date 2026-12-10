@@ -176,7 +176,7 @@ Only `docker compose down -v` deletes the volumes, which wipes the database and 
 | `/` | The board: an up next post with a countdown, slot bar and a shortcut into that look; the closet with category chips; wedding boards with photo collages; and every piece pinned in a masonry grid with an Equip button that adds it to the up next look |
 | `/weddings` | List of upcoming and past weddings; add or edit a wedding, delete one with a confirmation that says how many events go with it |
 | `/weddings/[weddingId]` | Wedding details and its events in date order; add or edit events (dates must stay inside the wedding's range), delete events or the whole wedding |
-| `/weddings/[weddingId]/events/[eventId]` | Look builder: pick an outfit and accessories from your closet, see the repeat warning, and read the look summary (pieces, first wears, repeats in this crowd) |
+| `/weddings/[weddingId]/events/[eventId]` | Look builder as a game loadout: the outfit photo in a Mughal arch, one tile per slot (Outfit, Jewelry, Shoes, Bag, Dupatta, Other) with wear rarity, freshness / repeats / slots stats, achievement seals, and the repeat warning before a repeat outfit saves |
 | `/closet` | Your closet: browse items in a large preview, filter by category tabs, add or edit items with a photo upload, delete unused items |
 | `/stats` | Season stats: the five most worn items and everything not planned for any event |
 
@@ -239,8 +239,13 @@ Workflow B — plan a wedding's looks with repeat protection:
    saves right away with no warning.
 5. Add accessories the same way — jewelry, shoes, a bag. Accessories never trigger the
    warning, and more than one is allowed per look.
-6. Check the look summary (pieces in the look, first wears, repeats in this crowd), then
-   open `/stats` to see the most worn and never worn lists.
+6. Check the loadout as you go: the slot tiles show each piece's rarity
+   (FRESH, WORN ONCE or WORN OFTEN, by how many other events it was worn
+   at), the stats box counts freshness (first wears as a percentage of the
+   look), repeats in this crowd and filled slots out of 5, and the
+   achievement seals unlock for a look with no repeats, all five main
+   slots filled, or all fresh pieces. Then open `/stats` to see the most
+   worn and never worn lists.
 
 ## Checks
 

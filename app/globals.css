@@ -438,6 +438,288 @@
   white-space: nowrap;
 }
 
+/* Loadout (look builder), ported from design/royal-game-preview.html. */
+.lvl {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+/* The level line reads "Level 2 of 3 · Meera & Rohan"; uppercase is
+   presentation only, so screen readers get normal case. */
+.lvl .px {
+  font-size: 20px;
+  line-height: 1.2;
+  color: var(--color-gold-text);
+  text-transform: uppercase;
+}
+.lvl h1 {
+  margin: 0;
+  font-size: 48px;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+.lvl .dev {
+  font-size: 24px;
+  color: var(--color-soft);
+  margin-left: 10px;
+}
+.lvl p {
+  margin: 4px 0 0;
+  color: var(--color-soft);
+}
+.load {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 24px;
+  margin-top: 20px;
+  align-items: start;
+}
+.hero {
+  position: relative;
+  max-width: 420px;
+  width: 100%;
+  justify-self: center;
+}
+/* The Mughal arch: photo clipped to #arch (defined on the page), gold
+   outline svg floated 6px outside it, fabric label sewn on bottom left. */
+.hero .cl {
+  clip-path: url(#arch);
+  aspect-ratio: 3 / 4;
+  background: var(--color-bg2);
+  overflow: hidden;
+}
+.hero .cl img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.hero svg.o {
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  pointer-events: none;
+}
+.hero .label {
+  position: absolute;
+  left: 0;
+  bottom: 18px;
+  margin: 0;
+}
+.slotGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+}
+.slot {
+  position: relative;
+  background: var(--color-gold);
+  border: 0;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  clip-path: polygon(
+    8px 0,
+    calc(100% - 8px) 0,
+    100% 8px,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    8px 100%,
+    0 calc(100% - 8px),
+    0 8px
+  );
+  min-height: 44px;
+}
+.slot .in {
+  margin: 2px;
+  background: var(--color-panel);
+  clip-path: inherit;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: calc(100% - 4px);
+}
+.slot .thumb {
+  aspect-ratio: 1;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--color-bg2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-soft);
+  font-size: 28px;
+}
+.slot .thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.slot .cat {
+  font-family: var(--font-vt323), monospace;
+  font-size: 17px;
+  color: var(--color-soft);
+  line-height: 1;
+}
+.slot .nm {
+  font-size: 14px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.slot .rar {
+  font-family: var(--font-vt323), monospace;
+  font-size: 16px;
+  line-height: 1;
+}
+.slot .where {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--color-soft);
+  overflow-wrap: anywhere;
+}
+.slot.sel {
+  background: var(--color-rani);
+}
+/* The piece-count pill reuses the board's .count; inside a slot tile it
+   sits flush left. */
+.slot .count {
+  margin-left: 0;
+}
+.slot.r-fresh .rar {
+  color: var(--color-emerald);
+}
+.slot.r-seen .rar {
+  color: var(--color-lapis);
+}
+.slot.r-risk .rar {
+  color: var(--color-rani);
+}
+.slot:disabled {
+  cursor: not-allowed;
+}
+.statsBox {
+  margin-top: 16px;
+  background: var(--color-panel);
+  border: 1px solid var(--color-gold);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.statsBox .px {
+  font-size: 16px;
+  color: var(--color-soft);
+  line-height: 1;
+}
+.statsBox .v {
+  font-size: 28px;
+  line-height: 1.1;
+}
+.ach {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.seal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  border-radius: 999px;
+  background: var(--color-panel);
+  border: 1px solid var(--color-line);
+  font-size: 13px;
+  color: var(--color-soft);
+}
+.seal i {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex: none;
+  background: repeating-conic-gradient(
+    from 0deg,
+    #e6c27a 0 15deg,
+    #b8913a 15deg 30deg
+  );
+  box-shadow:
+    inset 0 0 0 4px #f7e7b8,
+    0 1px 2px rgba(110, 60, 30, 0.3);
+  position: relative;
+}
+.seal i::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: #c9a04a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.seal.on {
+  color: var(--color-ink);
+  border-color: var(--color-gold);
+}
+.seal:not(.on) i {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.inv {
+  margin-top: 26px;
+}
+.inv h3 {
+  margin: 0 0 10px;
+  font-size: 26px;
+}
+.strip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scroll-snap-type: x mandatory;
+}
+.strip > li {
+  flex: 0 0 150px;
+  scroll-snap-align: start;
+  display: flex;
+}
+.strip .slot {
+  width: 100%;
+}
+.pop {
+  animation: pop 0.45s ease;
+}
+@keyframes pop {
+  40% {
+    transform: scale(1.07);
+  }
+}
+.unlock {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--color-panel);
+  border: 2px solid var(--color-gold);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 14px;
+  box-shadow: 0 8px 24px rgba(110, 60, 30, 0.25);
+  display: none;
+  z-index: 11;
+}
+.unlock.on {
+  display: block;
+}
+
 /* Pin grid in two columns on phones, with slightly smaller label
    text so the tags still fit the narrower columns. */
 @media (max-width: 639px) {
@@ -457,11 +739,25 @@
 }
 
 @media (max-width: 760px) {
-  .boardTop {
+  .boardTop,
+  .load {
     grid-template-columns: 1fr;
   }
   .post h2 {
     font-size: 40px;
+  }
+  .lvl h1 {
+    font-size: 40px;
+  }
+  /* The meter wraps so the streak pill drops to its own line and stays
+     fully visible on narrow phones. */
+  .meter {
+    flex-wrap: wrap;
+  }
+  /* Cap the arch hero so the slots start sooner on phones. */
+  .hero {
+    max-width: 260px;
+    margin-inline: auto;
   }
   .meter .bar {
     width: 90px;
