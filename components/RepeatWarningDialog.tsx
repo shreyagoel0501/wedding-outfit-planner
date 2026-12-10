@@ -70,7 +70,7 @@ export function RepeatWarningDialog({
         >
           Pick another
         </PixelButton>
-        <PixelButton onClick={onWearAnyway} disabled={busy}>
+        <PixelButton variant="danger" onClick={onWearAnyway} disabled={busy}>
           {busy ? "Saving..." : "Wear anyway"}
         </PixelButton>
       </div>

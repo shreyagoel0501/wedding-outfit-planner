@@ -79,7 +79,7 @@ export function PhotoUploader({
       {(aria) => (
         <div className="flex flex-col gap-2">
           <label
-            className={`${pixelButtonClass("secondary", "self-start focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-lilac")}`}
+            className={`${pixelButtonClass("secondary", "self-start focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-gold-text")}`}
           >
             {uploading ? "Uploading..." : "Choose photo"}
             <input

@@ -44,7 +44,7 @@ function tabId(value: string): string {
 }
 
 const arrowButtonClass =
-  "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-plum bg-lilac text-plum shadow-[3px_3px_0_0_var(--color-plum)] transition-none select-none active:translate-x-[3px] active:translate-y-[3px] active:shadow-none focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-lilac disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none";
+  "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-bg2 text-ink transition-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text disabled:cursor-not-allowed disabled:opacity-60";
 
 export default function ClosetPage() {
   const [items, setItems] = useState<ClosetItem[] | null>(null);
@@ -288,10 +288,10 @@ export default function ClosetPage() {
               tabIndex={selected ? 0 : -1}
               onClick={() => selectTab(tab.value)}
               onKeyDown={handleTabKeyDown}
-              className={`cursor-pointer rounded-full border-2 px-3 py-1 font-display text-sm leading-none transition-none select-none focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-lilac ${
+              className={`cursor-pointer rounded-full border px-3 py-1 text-sm leading-none transition-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text ${
                 selected
-                  ? "border-plum bg-hot-pink-deep text-white shadow-[3px_3px_0_0_var(--color-plum)]"
-                  : "border-plum bg-lilac text-plum shadow-[3px_3px_0_0_var(--color-plum)] hover:bg-soft-pink"
+                  ? "border-ink bg-ink text-bg2"
+                  : "border-line bg-panel text-soft hover:bg-bg2"
               }`}
             >
               {tab.label}
@@ -305,7 +305,7 @@ export default function ClosetPage() {
         role="tabpanel"
         aria-labelledby={tabId(activeCategory)}
         tabIndex={0}
-        className="flex flex-col gap-4 outline-none focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-lilac"
+        className="flex flex-col gap-4 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text"
       >
         {closetEmpty ? (
           <Window title="Your closet">
@@ -341,7 +341,7 @@ export default function ClosetPage() {
                   aria-label="Browse items with the arrow buttons or the left and right arrow keys"
                   tabIndex={0}
                   onKeyDown={handleBrowseKeyDown}
-                  className="flex flex-col items-center rounded-xl px-1 py-2 outline-none focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-lilac"
+                  className="flex flex-col items-center rounded-xl px-1 py-2 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text"
                 >
                   <div className="flex w-full min-w-0 items-center justify-center gap-3">
                     <button
@@ -372,7 +372,7 @@ export default function ClosetPage() {
                   </div>
                   <div aria-live="polite" className="mt-3 text-center">
                     <h3 className="sr-only">{current.name}</h3>
-                    <p className="font-display text-sm text-plum/70">
+                    <p className="font-display text-sm text-soft">
                       {clampedIndex + 1} of {filtered.length}
                     </p>
                   </div>
@@ -383,12 +383,12 @@ export default function ClosetPage() {
                   )}
                   <div className="mt-2 w-full max-w-xs text-center">
                     {current.usedAt.length === 0 ? (
-                      <p className="text-sm text-plum/70">Never worn</p>
+                      <p className="text-sm text-soft">Never worn</p>
                     ) : (
                       <ul className="space-y-2">
                         {weddingGroups.map((group) => (
                           <li key={group.weddingId}>
-                            <p className="font-display text-sm text-plum">
+                            <p className="font-display text-sm text-ink">
                               {group.coupleNames}
                             </p>
                             <ul className="mt-0.5 space-y-0.5">

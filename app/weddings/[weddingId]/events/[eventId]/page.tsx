@@ -89,10 +89,10 @@ async function fetchLookData(eventId: string) {
 }
 
 const slotButtonClass = (selected: boolean) =>
-  `flex w-full cursor-pointer items-center gap-2 rounded-full border-2 border-plum px-3 py-1.5 font-display text-sm leading-none transition-none select-none focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-lilac ${
+  `flex w-full cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm leading-none transition-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text ${
     selected
-      ? "bg-hot-pink-deep text-white shadow-[3px_3px_0_0_var(--color-plum)]"
-      : "bg-lilac text-plum shadow-[3px_3px_0_0_var(--color-plum)] hover:bg-soft-pink"
+      ? "border-rani bg-rani text-white"
+      : "border-line bg-bg2 text-ink hover:bg-panel"
   }`;
 
 type PickerButtonProps = {
@@ -110,7 +110,7 @@ function PickerButton({ item, state, disabled, onPick }: PickerButtonProps) {
         type="button"
         onClick={onPick}
         disabled={blocked}
-        className={`h-full w-full rounded-[14px] outline-none transition-none focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-lilac disabled:cursor-not-allowed ${
+        className={`h-full w-full rounded-[14px] outline-none transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text disabled:cursor-not-allowed ${
           blocked ? "opacity-70" : "cursor-pointer"
         }`}
       >
@@ -122,12 +122,12 @@ function PickerButton({ item, state, disabled, onPick }: PickerButtonProps) {
           usedAt={item.usedAt}
         />
         {state === "in-look" && (
-          <span className="mt-1 inline-block rounded-full border-2 border-plum bg-hot-pink-deep px-2 py-0.5 text-xs leading-snug text-white">
+          <span className="mt-1 inline-block rounded-full bg-rani px-2 py-0.5 text-xs leading-snug text-white">
             In this look
           </span>
         )}
         {state === "outfit-full" && (
-          <span className="mt-1 inline-block rounded-full border-2 border-plum bg-white px-2 py-0.5 text-xs leading-snug text-plum">
+          <span className="mt-1 inline-block rounded-full border border-line bg-panel px-2 py-0.5 text-xs leading-snug text-ink">
             Remove the current outfit first
           </span>
         )}
@@ -294,21 +294,21 @@ function LookBuilderView() {
     <header className="flex flex-col gap-1">
       <Link
         href={`/weddings/${weddingId}`}
-        className="inline-flex items-center gap-1 self-start rounded font-display text-sm text-hot-pink-deep underline-offset-2 hover:underline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-lilac"
+        className="inline-flex items-center gap-1 self-start rounded text-sm text-gold-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text"
       >
         <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
         Back to {wedding.coupleNames}
       </Link>
-      <h1 className="font-pixel text-4xl leading-none text-hot-pink">
+      <h1 className="font-display text-4xl leading-tight text-ink">
         {event.name}
       </h1>
-      <p className="text-sm text-rose">{wedding.coupleNames}</p>
-      <p className="text-sm text-rose">
+      <p className="text-sm text-soft">{wedding.coupleNames}</p>
+      <p className="text-sm text-soft">
         {prettyDate(event.date)}
         {event.startTime !== null ? ` — ${prettyTime(event.startTime)}` : ""}
       </p>
       {event.dressCode !== null && (
-        <p className="text-sm text-plum">Dress code: {event.dressCode}</p>
+        <p className="text-sm text-ink">Dress code: {event.dressCode}</p>
       )}
     </header>
   );
@@ -382,7 +382,7 @@ function LookBuilderView() {
 
       <Window title="The look">
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-panel-border bg-panel p-3">
+          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-line bg-panel p-3">
             {outfit !== null ? (
               <div className="w-[260px] max-w-full">
                 <ItemTradingCard
@@ -395,7 +395,7 @@ function LookBuilderView() {
               </div>
             ) : (
               <>
-                <p className="text-center text-plum/70">No outfit yet</p>
+                <p className="text-center text-soft">No outfit yet</p>
                 <PixelButton onClick={() => setSelectedSlot("OUTFIT")}>
                   Choose an outfit
                 </PixelButton>
@@ -415,7 +415,7 @@ function LookBuilderView() {
               return (
                 <div
                   key={category}
-                  className="rounded-xl border-2 border-panel-border bg-panel p-2"
+                  className="rounded-xl border border-line bg-panel p-2"
                 >
                   <button
                     type="button"
@@ -435,7 +435,7 @@ function LookBuilderView() {
                     </span>
                   </button>
                   {inSlot.length === 0 ? (
-                    <p className="px-1 pt-2 text-sm text-plum/70">
+                    <p className="px-1 pt-2 text-sm text-soft">
                       Nothing yet
                     </p>
                   ) : (
@@ -467,16 +467,16 @@ function LookBuilderView() {
 
         <ul
           aria-label="Look summary"
-          className="mt-3 flex flex-wrap gap-2 border-t-2 border-panel-border pt-3 text-sm"
+          className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3 text-sm"
         >
-          <li className="rounded-full border-2 border-plum bg-lilac px-2.5 py-0.5">
+          <li className="rounded-full border border-line bg-bg2 px-2.5 py-0.5">
             {items.length}{" "}
             {items.length === 1 ? "piece" : "pieces"} in this look
           </li>
-          <li className="rounded-full border-2 border-plum bg-lilac px-2.5 py-0.5">
+          <li className="rounded-full border border-line bg-bg2 px-2.5 py-0.5">
             {firstWears} {firstWears === 1 ? "first wear" : "first wears"}
           </li>
-          <li className="rounded-full border-2 border-plum bg-lilac px-2.5 py-0.5">
+          <li className="rounded-full border border-line bg-bg2 px-2.5 py-0.5">
             {repeats} {repeats === 1 ? "repeat" : "repeats"} in this crowd
           </li>
         </ul>

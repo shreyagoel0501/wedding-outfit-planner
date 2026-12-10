@@ -33,16 +33,18 @@ export function EventCard({ event, onEdit, onDelete }: EventCardProps) {
   const outfit = items.find((item) => item.category === "OUTFIT");
   const accessories = items.filter((item) => item.category !== "OUTFIT");
   return (
-    <li className="rounded-xl border-2 border-panel-border bg-panel px-3 py-3">
+    <li className="rounded-xl border border-line bg-panel px-3 py-3">
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <p className="font-semibold">{event.name}</p>
-          <p className="text-sm text-rose">
+          <p className="font-display text-lg leading-snug text-ink">
+            {event.name}
+          </p>
+          <p className="text-sm text-soft">
             {prettyDate(event.date)}
             {event.startTime ? ` — ${prettyTime(event.startTime)}` : ""}
           </p>
           {event.dressCode !== null && (
-            <p className="text-sm text-plum">Dress code: {event.dressCode}</p>
+            <p className="text-sm text-ink">Dress code: {event.dressCode}</p>
           )}
           <div className="mt-2">
             {outfit ? (
@@ -51,7 +53,7 @@ export function EventCard({ event, onEdit, onDelete }: EventCardProps) {
                 <CategoryBadge category={outfit.category} />
               </p>
             ) : (
-              <p className="text-sm text-plum/70">No outfit yet</p>
+              <p className="text-sm text-soft">No outfit yet</p>
             )}
             {accessories.length > 0 && (
               <p className="mt-1.5 flex flex-wrap gap-1.5">

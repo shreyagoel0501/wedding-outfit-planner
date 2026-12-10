@@ -165,18 +165,20 @@ function WeddingDetailView() {
   return (
     <div className="flex flex-col gap-4">
       <Window title={wedding.coupleNames}>
-        <p className="text-sm text-rose">
+        <p className="text-sm text-soft">
           {wedding.city} — {prettyDate(wedding.startDate)} to{" "}
           {prettyDate(wedding.endDate)}
         </p>
         <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-          <span className="font-display text-sm">Circle</span>
-          <span className="inline-flex items-center rounded-full border-2 border-plum bg-soft-pink px-2.5 py-0.5 text-sm leading-snug text-plum">
+          <span className="font-pixel text-lg leading-none text-soft">
+            Circle
+          </span>
+          <span className="inline-flex items-center rounded-full border border-line bg-bg2 px-2.5 py-0.5 text-sm leading-snug text-ink">
             {wedding.circle}
           </span>
         </p>
         {wedding.notes !== null && (
-          <p className="mt-2 text-sm text-plum">{wedding.notes}</p>
+          <p className="mt-2 text-sm text-ink">{wedding.notes}</p>
         )}
         <div className="mt-3 flex gap-2">
           <PixelButton

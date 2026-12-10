@@ -29,24 +29,24 @@ export function Field({ label, error, hint, children }: FieldProps) {
       .join(" ") || undefined;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-display text-sm text-plum">
+      <label htmlFor={id} className="text-sm font-medium text-ink">
         {label}
       </label>
       {children({
         id,
         "aria-invalid": error === undefined ? undefined : true,
         "aria-describedby": describedBy,
-        className: `w-full rounded-xl border-2 bg-white px-3 py-2 text-plum outline-none placeholder:text-plum/40 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-lilac ${
-          error === undefined ? "border-plum" : "border-rose"
+        className: `w-full rounded-lg border bg-panel px-3 py-2 text-ink outline-none placeholder:text-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text ${
+          error === undefined ? "border-soft" : "border-rani"
         }`,
       })}
       {error !== undefined && (
-        <p id={errorId} className="text-sm text-rose">
+        <p id={errorId} className="text-sm text-rani">
           {error}
         </p>
       )}
       {hint !== undefined && (
-        <p id={hintId} className="text-sm text-plum/70">
+        <p id={hintId} className="text-sm text-soft">
           {hint}
         </p>
       )}

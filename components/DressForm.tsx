@@ -32,8 +32,8 @@ export function DressForm({ category, size }: DressFormProps) {
         width="8"
         height="66"
         rx="3"
-        fill="var(--color-lilac)"
-        stroke="var(--color-plum)"
+        fill="var(--color-bg2)"
+        stroke="var(--color-ink)"
         strokeWidth="2"
       />
       <ellipse
@@ -41,8 +41,8 @@ export function DressForm({ category, size }: DressFormProps) {
         cy="238"
         rx="44"
         ry="11"
-        fill="var(--color-lilac)"
-        stroke="var(--color-plum)"
+        fill="var(--color-bg2)"
+        stroke="var(--color-ink)"
         strokeWidth="3"
       />
 
@@ -53,16 +53,16 @@ export function DressForm({ category, size }: DressFormProps) {
         width="14"
         height="24"
         rx="4"
-        fill="var(--color-lilac)"
-        stroke="var(--color-plum)"
+        fill="var(--color-bg2)"
+        stroke="var(--color-ink)"
         strokeWidth="2"
       />
       <circle
         cx="100"
         cy="14"
         r="8"
-        fill="var(--color-lilac)"
-        stroke="var(--color-plum)"
+        fill="var(--color-bg2)"
+        stroke="var(--color-ink)"
         strokeWidth="3"
       />
 
@@ -74,13 +74,13 @@ export function DressForm({ category, size }: DressFormProps) {
         y="86"
         width="44"
         height="44"
-        className="text-plum"
+        className="text-ink"
       />
 
       <path
         d={TORSO_PATH}
         fill="none"
-        stroke="var(--color-plum)"
+        stroke="var(--color-ink)"
         strokeWidth="4"
         strokeLinejoin="round"
       />

@@ -11,7 +11,7 @@ export function EmptyState({ icon, message, action }: EmptyStateProps) {
     <div className="flex flex-col items-center gap-3 py-6 text-center">
       <span
         aria-hidden="true"
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-lilac text-plum"
+        className="flex h-14 w-14 items-center justify-center rounded-full bg-bg2 text-gold-text"
       >
         {icon}
       </span>

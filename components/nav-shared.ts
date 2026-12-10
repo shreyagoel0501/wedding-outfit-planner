@@ -1,14 +1,14 @@
 export const NAV_LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/weddings", label: "Weddings" },
-  { href: "/closet", label: "Closet" },
-  { href: "/stats", label: "Stats" },
+  { href: "/", label: "Home", hint: "[1]" },
+  { href: "/weddings", label: "Weddings", hint: "[2]" },
+  { href: "/closet", label: "Closet", hint: "[3]" },
+  { href: "/stats", label: "Stats", hint: "[4]" },
 ] as const;
 
 export function navLinkClass(active: boolean): string {
   const base =
-    "inline-flex items-center rounded-full border-2 border-plum px-3 py-1 font-display text-sm leading-none shadow-[3px_3px_0_0_var(--color-plum)]";
+    "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-[15px] leading-none no-underline";
   return active
-    ? `${base} bg-hot-pink-deep text-white`
-    : `${base} bg-lilac text-plum hover:bg-soft-pink`;
+    ? `${base} bg-panel text-ink shadow-[inset_0_-2px_0_var(--color-gold),0_1px_4px_rgba(110,60,30,0.12)]`
+    : `${base} text-soft hover:bg-panel`;
 }

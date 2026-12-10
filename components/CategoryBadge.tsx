@@ -100,7 +100,7 @@ export function CategoryBadge({ category, label, small = false }: CategoryBadgeP
   const meta = metaFor(category);
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border-2 border-plum leading-snug text-plum ${meta.bgClass} ${
+      className={`inline-flex items-center gap-1 rounded-full border border-line leading-snug text-ink ${meta.bgClass} ${
         small ? "px-2 py-0 text-xs" : "px-2.5 py-0.5 text-sm"
       }`}
     >

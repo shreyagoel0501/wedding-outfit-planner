@@ -49,7 +49,7 @@ function wearsLabel(plannedWears: number): string {
 }
 
 const thumbClass =
-  "flex aspect-[3/4] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-lg border-4 border-white bg-white shadow-[2px_2px_0_0_var(--color-lilac-shadow)]";
+  "flex aspect-[3/4] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-panel shadow-[0_2px_8px_rgba(110,60,30,0.12)]";
 
 function ItemThumb({
   name,
@@ -88,21 +88,21 @@ function StatTile({
   icon: ReactNode;
   label: string;
   value: number;
-  tone: "lilac" | "pink";
+  tone: "sand" | "blush";
 }) {
   return (
     <div
-      className={`min-w-0 rounded-xl border-2 border-panel-border px-2 py-3 text-center ${
-        tone === "lilac" ? "bg-lilac" : "bg-soft-pink"
+      className={`min-w-0 rounded-xl border border-line px-2 py-3 text-center ${
+        tone === "sand" ? "bg-bg2" : "bg-cat-outfit"
       }`}
     >
       <span
         aria-hidden="true"
-        className="mx-auto mb-1 flex h-6 w-6 items-center justify-center text-plum"
+        className="mx-auto mb-1 flex h-6 w-6 items-center justify-center text-soft"
       >
         {icon}
       </span>
-      <p className="font-pixel text-3xl leading-none text-hot-pink-deep">
+      <p className="font-pixel text-3xl leading-none text-gold-text">
         {value}
       </p>
       <p className="mt-1 text-sm">{label}</p>
@@ -177,10 +177,10 @@ export default function StatsPage() {
   return (
     <div className="flex flex-col gap-4">
       <header className="flex flex-col gap-1">
-        <h1 className="font-pixel text-4xl leading-none text-hot-pink">
+        <h1 className="font-display text-4xl leading-tight text-ink">
           Season stats
         </h1>
-        <p className="text-sm text-rose">
+        <p className="text-sm text-soft">
           Wears count every event an item is planned for, past and future.
         </p>
       </header>
@@ -191,19 +191,19 @@ export default function StatsPage() {
             icon={<HangerIcon className="h-6 w-6" />}
             label="Pieces in your closet"
             value={items.length}
-            tone="lilac"
+            tone="sand"
           />
           <StatTile
             icon={<SparkleIcon className="h-6 w-6" />}
             label="Total planned wears"
             value={totalPlannedWears}
-            tone="pink"
+            tone="blush"
           />
           <StatTile
             icon={<TagIcon className="h-6 w-6" />}
             label="Never worn"
             value={neverWorn.length}
-            tone="lilac"
+            tone="sand"
           />
         </div>
       </Window>
@@ -224,11 +224,11 @@ export default function StatsPage() {
             {mostWorn.map((item, index) => (
               <li
                 key={item.id}
-                className="flex items-center gap-3 rounded-xl border-2 border-panel-border bg-panel px-3 py-2"
+                className="flex items-center gap-3 rounded-xl border border-line bg-panel px-3 py-2"
               >
                 <span
                   aria-hidden="true"
-                  className="w-6 shrink-0 text-center font-pixel text-3xl leading-none text-hot-pink-deep"
+                  className="w-6 shrink-0 text-center font-pixel text-3xl leading-none text-gold-text"
                 >
                   {index + 1}
                 </span>
@@ -238,10 +238,10 @@ export default function StatsPage() {
                   photoFileName={item.photoFileName}
                 />
                 <div className="min-w-0">
-                  <p className="break-words font-pixel text-2xl leading-tight text-plum">
+                  <p className="break-words font-pixel text-2xl leading-tight text-ink">
                     {item.name}
                   </p>
-                  <p className="mt-0.5 text-sm text-plum/70">
+                  <p className="mt-0.5 text-sm text-soft">
                     {wearsLabel(item.plannedWears)}
                   </p>
                 </div>
@@ -259,7 +259,7 @@ export default function StatsPage() {
           />
         ) : (
           <>
-            <p className="mb-3 text-sm text-rose">
+            <p className="mb-3 text-sm text-soft">
               Plan these for an upcoming event so they get worn.
             </p>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">

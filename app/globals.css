@@ -1,36 +1,64 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-page: #ffd6ec;
-  --color-window: #ffffff;
-  --color-panel: #fff0f8;
-  --color-panel-border: #ff8cc6;
-  --color-hot-pink: #ff2e93;
-  --color-hot-pink-deep: #d4117a;
-  --color-lilac: #e0b3ff;
-  --color-soft-pink: #ffb3da;
-  --color-lilac-shadow: #c77dff;
-  --color-plum: #5a0f3c;
-  --color-rose: #b0136a;
+  --color-bg: #fbf6ee;
+  --color-bg2: #f2e9db;
+  --color-panel: #fffdf9;
+  --color-line: rgba(110, 60, 30, 0.16);
+  --color-ink: #3a0e1f;
+  --color-soft: #6e5a55;
+  --color-gold: #c9a04a;
+  --color-gold-text: #9a6b12;
+  --color-rani: #b0244f;
+  --color-emerald: #1e7a5f;
+  --color-lapis: #2f4e9e;
 
-  --color-cat-outfit: #ffb3da;
-  --color-cat-jewelry: #e0b3ff;
-  --color-cat-shoes: #ffd9b3;
-  --color-cat-bag: #fff0a8;
-  --color-cat-dupatta: #b8f5d0;
-  --color-cat-other: #bfe3ff;
+  --color-cat-outfit: #f5dce2;
+  --color-cat-jewelry: #f3e5c0;
+  --color-cat-shoes: #dee4f3;
+  --color-cat-bag: #f6e4d0;
+  --color-cat-dupatta: #dcebe2;
+  --color-cat-other: #e7ded6;
 
-  --font-pixel: var(--font-vt323);
-  --font-display: var(--font-silkscreen);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    Arial, "Helvetica Neue", sans-serif;
+  --font-pixel: var(--font-vt323), monospace;
+  --font-display: var(--font-rozha), serif;
+  --font-dev: var(--font-tiro), serif;
+  --font-sans: var(--font-space-grotesk), ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", Roboto, Arial, "Helvetica Neue", sans-serif;
 }
 
 @layer base {
   body {
-    background: var(--color-page);
-    color: var(--color-plum);
+    background: var(--color-bg);
+    color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 16px;
+    line-height: 1.5;
   }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold-text);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition: none !important;
+      animation: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Faint gold jaali lattice fixed behind everything. */
+.jaali-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.1;
 }

@@ -33,21 +33,21 @@ function StatTile({
   icon: ReactNode;
   label: string;
   value: number | null;
-  tone: "lilac" | "pink";
+  tone: "sand" | "blush";
 }) {
   return (
     <div
-      className={`rounded-xl border-2 border-panel-border px-2 py-3 text-center ${
-        tone === "lilac" ? "bg-lilac" : "bg-soft-pink"
+      className={`rounded-xl border border-line px-2 py-3 text-center ${
+        tone === "sand" ? "bg-bg2" : "bg-cat-outfit"
       }`}
     >
       <span
         aria-hidden="true"
-        className="mx-auto mb-1 flex h-6 w-6 items-center justify-center text-plum"
+        className="mx-auto mb-1 flex h-6 w-6 items-center justify-center text-soft"
       >
         {icon}
       </span>
-      <p className="font-pixel text-4xl leading-none text-hot-pink-deep">
+      <p className="font-pixel text-4xl leading-none text-gold-text">
         {value === null ? "-" : value}
       </p>
       <p className="mt-1 text-sm">{label}</p>
@@ -149,16 +149,16 @@ export default function HomePage() {
                   return (
                     <li
                       key={wedding.id}
-                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border-2 border-panel-border bg-panel px-3 py-2"
+                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-line bg-panel px-3 py-2"
                     >
                       <div>
                         <p className="font-semibold">{wedding.coupleNames}</p>
-                        <p className="text-sm text-rose">
+                        <p className="text-sm text-soft">
                           {wedding.city} — {prettyDate(wedding.startDate)} to{" "}
                           {prettyDate(wedding.endDate)}
                         </p>
                       </div>
-                      <span className="text-sm text-rose">
+                      <span className="font-pixel text-lg leading-none text-soft">
                         {eventCount} {eventCount === 1 ? "event" : "events"}
                       </span>
                     </li>
@@ -174,25 +174,25 @@ export default function HomePage() {
                 icon={<RingIcon className="h-6 w-6" />}
                 label="Weddings"
                 value={weddings.length}
-                tone="lilac"
+                tone="sand"
               />
               <StatTile
                 icon={<ScarfIcon className="h-6 w-6" />}
                 label="Events"
                 value={eventTotal}
-                tone="pink"
+                tone="blush"
               />
               <StatTile
                 icon={<HangerIcon className="h-6 w-6" />}
                 label="Closet items"
                 value={itemCount}
-                tone="lilac"
+                tone="sand"
               />
               <StatTile
                 icon={<TagIcon className="h-6 w-6" />}
                 label="Never worn"
                 value={neverWornCount}
-                tone="pink"
+                tone="blush"
               />
             </dl>
           </Window>

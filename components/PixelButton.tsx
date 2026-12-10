@@ -1,11 +1,13 @@
 import type { ButtonHTMLAttributes } from "react";
 
 const BASE_CLASS =
-  "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border-2 border-plum px-4 py-2 font-display text-sm leading-none shadow-[3px_3px_0_0_var(--color-plum)] transition-none select-none active:translate-x-[3px] active:translate-y-[3px] active:shadow-none focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-lilac disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none disabled:translate-x-0 disabled:active:translate-x-0 disabled:active:translate-y-0";
+  "inline-flex min-h-[44px] cursor-pointer select-none items-center justify-center gap-2 rounded-full px-[18px] py-[10px] text-[15px] font-semibold leading-none transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text disabled:cursor-not-allowed disabled:opacity-60";
 
 const VARIANT_CLASSES = {
-  primary: "bg-hot-pink-deep text-white",
-  secondary: "bg-lilac text-plum",
+  primary:
+    "border-0 bg-linear-to-b from-[#E6C27A] via-[#C9A04A] via-55% to-[#A9802E] text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_3px_8px_rgba(110,60,30,0.2)]",
+  secondary: "border border-line bg-transparent text-ink hover:bg-bg2",
+  danger: "border-0 bg-rani text-white",
 } as const;
 
 export type PixelButtonVariant = keyof typeof VARIANT_CLASSES;

@@ -35,9 +35,9 @@ export function ItemCard({ item, selected, onSelect }: ItemCardProps) {
         type="button"
         onClick={onSelect}
         aria-label={`Show ${item.name} in the browse view`}
-        className={`h-full w-full cursor-pointer rounded-[14px] outline-none transition-none focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-lilac ${
+        className={`h-full w-full cursor-pointer rounded-[14px] outline-none transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text ${
           selected
-            ? "outline outline-[3px] outline-offset-2 outline-hot-pink"
+            ? "outline outline-2 outline-offset-2 outline-gold"
             : ""
         }`}
       >

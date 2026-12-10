@@ -20,7 +20,7 @@ function eventPillLabel(entry: ClosetItemUsedAt): string {
 }
 
 const pillClass =
-  "break-words rounded-full border-2 border-plum bg-white px-2 py-px leading-snug text-plum";
+  "break-words rounded-full border border-line bg-panel px-2 py-px leading-snug text-ink";
 
 type ItemTradingCardProps = {
   name: string;
@@ -61,27 +61,30 @@ export function ItemTradingCard({
 
   return (
     <div
-      className={`flex flex-col gap-2 rounded-[14px] border-[3px] border-plum p-2 shadow-[4px_4px_0_0_var(--color-lilac-shadow)] ${
+      className={`flex flex-col gap-2 rounded-[14px] border border-gold p-2 shadow-[0_6px_18px_rgba(110,60,30,0.14)] ${
         large ? "w-[260px] max-w-full" : "h-full w-full"
       }`}
       style={{ backgroundColor: categoryFillColor(category) }}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1 rounded-full bg-white py-0.5 pl-1.5 pr-2">
+        <span className="inline-flex items-center gap-1 rounded-full border border-line bg-panel py-0.5 pl-1.5 pr-2">
           <CategoryIcon
             category={category}
-            className={`text-plum ${large ? "h-3.5 w-3.5" : "h-3 w-3"}`}
+            className={`text-ink ${large ? "h-3.5 w-3.5" : "h-3 w-3"}`}
           />
-          <span className="font-display text-xs leading-none text-plum">
+          <span className="font-pixel text-base leading-none text-ink">
             {categoryLabel(category)}
           </span>
         </span>
-        <span aria-hidden="true" className="flex items-center gap-1 text-plum/60">
+        <span
+          aria-hidden="true"
+          className="flex items-center gap-1 text-gold-text/70"
+        >
           <SparkleIcon className="h-3 w-3" />
           <SparkleIcon className="h-4 w-4" />
         </span>
       </div>
-      <div className="flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-lg border-4 border-white bg-white">
+      <div className="flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-lg border border-line bg-panel">
         {showPhoto ? (
           // A plain img is intentional: the photos come from /api/uploads
           // at their natural size and are fitted with object-fit.
@@ -99,7 +102,7 @@ export function ItemTradingCard({
       </div>
       <div className="flex flex-1 flex-col gap-1 rounded-lg bg-panel px-2 py-1.5">
         <p
-          className={`break-words font-pixel leading-tight text-plum ${
+          className={`break-words font-pixel leading-tight text-ink ${
             large ? "text-3xl" : "text-2xl"
           }`}
         >
@@ -110,7 +113,7 @@ export function ItemTradingCard({
         >
           {shownEvents.length === 0 ? (
             <span
-              className={`${pillClass} border-plum/40 text-plum/70`}
+              className={`${pillClass} text-soft`}
             >
               Never worn
             </span>

@@ -30,7 +30,7 @@ export function ConfirmDialog({
     >
       <p id={messageId}>{message}</p>
       <div className="mt-4 flex justify-end gap-2">
-        <PixelButton onClick={onConfirm} disabled={busy}>
+        <PixelButton variant="danger" onClick={onConfirm} disabled={busy}>
           {busy ? "Working..." : "Confirm"}
         </PixelButton>
         <PixelButton variant="secondary" onClick={onCancel} disabled={busy}>

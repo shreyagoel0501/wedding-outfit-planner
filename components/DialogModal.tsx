@@ -12,6 +12,12 @@ const FIRST_BUTTON_SELECTOR = "button:not([disabled])";
 
 const dialogPortals = new Set<HTMLElement>();
 
+// True while at least one dialog portal is attached; used by the nav
+// number-key shortcuts to stay out of the way of open dialogs.
+export function anyDialogOpen(): boolean {
+  return dialogPortals.size > 0;
+}
+
 // Everything on the page except the dialog portals becomes inert while at
 // least one dialog is open, so screen readers and Tab cannot reach it.
 function updatePageInert() {
@@ -140,22 +146,22 @@ export function DialogModal({
   }, [onClose, portalNode]);
 
   const content = (
-    <div className="fixed inset-0 z-50 flex overflow-y-auto bg-plum/50 p-4">
+    <div className="fixed inset-0 z-50 flex overflow-y-auto bg-ink/40 p-4">
       <div
         ref={boxRef}
         role={role}
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={describedById}
-        className={`m-auto flex max-h-full w-full max-w-sm flex-col overflow-hidden rounded-2xl border-[3px] border-plum bg-window shadow-[4px_4px_0_0_var(--color-lilac-shadow)] ${
+        className={`m-auto flex max-h-full w-full max-w-sm flex-col overflow-hidden border-2 border-gold bg-panel shadow-[0_10px_40px_rgba(110,60,30,0.3)] [clip-path:polygon(10px_0,calc(100%-10px)_0,100%_10px,100%_calc(100%-10px),calc(100%-10px)_100%,10px_100%,0_calc(100%-10px),0_10px)] ${
           className ?? ""
         }`}
       >
         <span id={titleId} className="sr-only">
           {title}
         </span>
-        <header className="flex shrink-0 items-center justify-between gap-3 bg-hot-pink px-4 py-2">
-          <h2 className="font-pixel text-[26px] leading-none text-white">
+        <header className="flex shrink-0 items-center justify-between gap-3 px-5 pb-1 pt-4">
+          <h2 className="font-pixel text-2xl uppercase leading-none tracking-wide text-gold-text">
             {title}
           </h2>
           {onClose && (
@@ -163,13 +169,13 @@ export function DialogModal({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border-2 border-plum bg-white text-plum hover:bg-panel focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-lilac"
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-line bg-panel text-soft hover:bg-bg2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text"
             >
               <CloseIcon className="h-3 w-3" />
             </button>
           )}
         </header>
-        <div className="min-h-0 overflow-y-auto p-4">{children}</div>
+        <div className="min-h-0 overflow-y-auto p-5">{children}</div>
       </div>
     </div>
   );
