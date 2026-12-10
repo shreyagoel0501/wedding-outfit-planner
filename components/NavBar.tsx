@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { LookMeter } from "./LookMeter";
 import { NAV_LINKS, navLinkClass } from "./nav-shared";
 import { NavLinks } from "./NavLinks";
 
@@ -85,6 +86,9 @@ export function NavBar() {
           </Link>
           <Suspense fallback={<NavLinksFallback />}>
             <NavLinks />
+          </Suspense>
+          <Suspense fallback={null}>
+            <LookMeter />
           </Suspense>
         </div>
         <InlayStrip />

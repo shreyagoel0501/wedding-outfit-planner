@@ -173,7 +173,7 @@ Only `docker compose down -v` deletes the volumes, which wipes the database and 
 
 | Page | What you can do there |
 |---|---|
-| `/` | Home: upcoming weddings, a season summary (weddings, events, closet items, never worn) and quick links |
+| `/` | The board: an up next post with a countdown, slot bar and a shortcut into that look; the closet with category chips; wedding boards with photo collages; and every piece pinned in a masonry grid with an Equip button that adds it to the up next look |
 | `/weddings` | List of upcoming and past weddings; add or edit a wedding, delete one with a confirmation that says how many events go with it |
 | `/weddings/[weddingId]` | Wedding details and its events in date order; add or edit events (dates must stay inside the wedding's range), delete events or the whole wedding |
 | `/weddings/[weddingId]/events/[eventId]` | Look builder: pick an outfit and accessories from your closet, see the repeat warning, and read the look summary (pieces, first wears, repeats in this crowd) |
