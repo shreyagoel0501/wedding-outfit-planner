@@ -41,6 +41,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# uploads and generated code
+# uploads, store photos and generated code
 /uploads/
+/pics/
 /lib/generated/
