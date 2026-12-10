@@ -205,6 +205,10 @@
   flex-wrap: wrap;
   margin-top: 34px;
 }
+/* A section head that directly follows the page header needs no extra gap. */
+.secHead.flush {
+  margin-top: 0;
+}
 .secHead h3 {
   margin: 0;
   font-size: 30px;
@@ -262,10 +266,12 @@
   font-weight: 600;
   font-size: 13px;
 }
-/* The equip pill hides behind hover on wide pointer screens only; on
-   touch screens and below 760px it is always visible and reachable. */
+/* The equip pill and the pin action pills hide behind hover on wide
+   pointer screens only; on touch screens and below 760px they are always
+   visible and reachable. */
 @media (hover: hover) and (pointer: fine) and (min-width: 761px) {
-  .ph .equip {
+  .ph .equip,
+  .pin .pinActions {
     opacity: 0;
     transform: translateY(-4px);
     transition:
@@ -273,10 +279,41 @@
       transform 0.18s ease;
   }
   .pin:hover .equip,
-  .pin:focus-within .equip {
+  .pin:focus-within .equip,
+  .pin:hover .pinActions,
+  .pin:focus-within .pinActions {
     opacity: 1;
     transform: none;
   }
+}
+/* Small action pills: pinned to a pin's photo corner via .pinActions
+   (Edit / Delete on closet pins) or under wedding board cards. */
+.pinActions {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 8px;
+}
+.pillBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-panel);
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.pillBtn.danger {
+  background: var(--color-rani);
+  border-color: var(--color-rani);
+  color: #fff;
 }
 .label {
   position: relative;
@@ -623,6 +660,10 @@
 .statsBox .v {
   font-size: 28px;
   line-height: 1.1;
+}
+/* The season-stats page uses the same box with bigger totals. */
+.statsBox.totals .v {
+  font-size: 36px;
 }
 .ach {
   display: flex;

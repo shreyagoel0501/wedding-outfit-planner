@@ -175,7 +175,7 @@ All pages are `"use client"` and fetch via `lib/api.ts`.
 | `/weddings` | Wedding list + create/edit modal; delete asks a `ConfirmDialog` stating how many events will also be deleted |
 | `/weddings/[weddingId]` | Wedding info, event cards, add/edit event modal, delete wedding (same `ConfirmDialog`) |
 | `/weddings/[weddingId]/events/[eventId]` | Look builder: outfit slot + accessories, item picker, repeat warning dialog |
-| `/closet` | Browse view above the grid: one large `DressForm` with ‹ › arrow buttons to flip through items in the selected tab; below it, item grid, category filter tabs, add/edit item modal with photo upload |
+| `/closet` | Pin board of every item: photo or silk tile with fabric label and wear hashtags, category filter chips, Edit and Delete pills on each pin, add/edit item modal with photo upload |
 | `/stats` | Most worn, never worn |
 
 Shared components (`components/`):

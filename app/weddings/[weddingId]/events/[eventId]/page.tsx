@@ -10,7 +10,7 @@ import {
 } from "@/components/CategoryBadge";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorDialog } from "@/components/ErrorDialog";
-import type { ClosetItem, ClosetItemUsedAt } from "@/components/ItemCard";
+import type { ClosetItem, ClosetItemUsedAt } from "@/lib/board";
 import { HangerIcon, RingIcon } from "@/components/icons";
 import { PixelButton, pixelButtonClass } from "@/components/PixelButton";
 import {
@@ -203,8 +203,8 @@ async function fetchLookData(eventId: string, weddingId: string) {
 }
 
 // A photo fitted to its box, falling back to the category's silk tile when
-// there is no photo or the file no longer loads (same reset trick as
-// ItemTradingCard: a changed photo gets a fresh chance to load).
+// there is no photo or the file no longer loads (a changed photo gets a
+// fresh chance to load).
 function ItemPhoto({
   category,
   photoFileName,

@@ -9,29 +9,25 @@ import {
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorDialog } from "@/components/ErrorDialog";
 import { EQUIP_REFRESH_EVENT } from "@/components/LookMeter";
-import type { ClosetItem } from "@/components/ItemCard";
+import { PinCard } from "@/components/PinCard";
 import { RingIcon } from "@/components/icons";
 import { PixelButton, pixelButtonClass } from "@/components/PixelButton";
 import {
   RepeatWarningDialog,
   type RepeatConflict,
 } from "@/components/RepeatWarningDialog";
-import { SilkTile } from "@/components/SilkTile";
+import { WeddingBoardCard } from "@/components/WeddingBoardCard";
 import { Window } from "@/components/Window";
 import { ApiError, apiFetch } from "@/lib/api";
+import {
+  boardPhotos,
+  MONTHS_FULL,
+  weddingEventLine,
+  type ClosetItem,
+  type WeddingSummary,
+} from "@/lib/board";
 import { devanagariFor } from "@/lib/devanagari";
 import { parseDateString, prettyTime, todayString } from "@/lib/dates";
-
-type WeddingSummary = {
-  id: string;
-  coupleNames: string;
-  city: string;
-  circle: string;
-  startDate: string;
-  endDate: string;
-  notes: string | null;
-  eventCount?: number;
-};
 
 type LookItem = {
   id: string;
@@ -86,39 +82,12 @@ const CHIP_TABS = [
   })),
 ];
 
-const MONTHS_FULL = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
-// Decorative silk tiles fill photo gaps in this fixed rotation.
-const FILLER_CATEGORIES = ["JEWELRY", "SHOES", "BAG"] as const;
-
 function isWarningResponse(payload: unknown): payload is AddItemWarning {
   return (
     typeof payload === "object" &&
     payload !== null &&
     (payload as { warning?: unknown }).warning === true
   );
-}
-
-// "Priya & Arjun" -> "Priya", "Meera and Rohan" -> "Meera"; with no
-// separator, the full couple names are used.
-function firstOfCouple(coupleNames: string): string {
-  const separator = / (?:&|and) /i.exec(coupleNames);
-  const first =
-    separator === null ? coupleNames : coupleNames.slice(0, separator.index);
-  return first.trim();
 }
 
 function joinAnd(parts: string[]): string {
@@ -175,41 +144,6 @@ function longDateLine(event: Pick<BoardEvent, "date" | "startTime">): string {
   return event.startTime !== null
     ? `${base}, ${prettyTime(event.startTime)}`
     : base;
-}
-
-// "January 2027" from "YYYY-MM-DD".
-function monthYear(iso: string): string {
-  const parts = iso.split("-").map(Number);
-  const monthName = MONTHS_FULL[parts[1] - 1];
-  return monthName !== undefined && parts[0] !== undefined
-    ? `${monthName} ${parts[0]}`
-    : iso;
-}
-
-function wearStatus(plannedWears: number): string {
-  if (plannedWears === 0) return "Fresh, never worn";
-  if (plannedWears === 1) return "Worn once";
-  return `Worn ${plannedWears} times`;
-}
-
-// The pin photo at its natural aspect ratio; a failed upload falls back to
-// the category's silk tile.
-function PinPhoto({ item }: { item: ClosetItem }) {
-  const [failed, setFailed] = useState(false);
-  if (item.photoFileName === null || failed) {
-    return <SilkTile category={item.category} />;
-  }
-  return (
-    // A plain img is intentional: the photos come from /api/uploads at
-    // their natural size and keep their natural aspect ratio here.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={`/api/uploads/${item.photoFileName}`}
-      alt=""
-      loading="lazy"
-      onError={() => setFailed(true)}
-    />
-  );
 }
 
 export default function HomePage() {
@@ -485,59 +419,19 @@ export default function HomePage() {
           {orderedWeddings.map((wedding) => {
             const detail = detailById.get(wedding.id);
             const events = [...(detail?.events ?? [])].sort(compareBoardEvents);
-            const photos = events
-              .flatMap((event) => event.items.map((item) => item.photoFileName))
-              .filter((photo): photo is string => photo !== null)
-              .slice(0, 3);
             const past = today !== "" && wedding.endDate < today;
             return (
-              <Link
+              <WeddingBoardCard
                 key={wedding.id}
                 href={`/weddings/${wedding.id}`}
-                className="bd"
-              >
-                <div className="cov">
-                  {photos.map((photo, index) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      key={photo}
-                      src={`/api/uploads/${photo}`}
-                      alt=""
-                      className={index === 0 ? "lead" : undefined}
-                    />
-                  ))}
-                  {Array.from(
-                    { length: Math.max(0, 3 - photos.length) },
-                    (_, index) => {
-                      const filler =
-                        FILLER_CATEGORIES[(photos.length + index) % 3];
-                      return (
-                        <SilkTile
-                          key={`filler-${index}`}
-                          category={filler}
-                          fillContainer
-                          className={
-                            photos.length === 0 && index === 0
-                              ? "lead"
-                              : undefined
-                          }
-                        />
-                      );
-                    },
-                  )}
-                </div>
-                <h4 className="disp">
-                  {wedding.coupleNames}
-                  {past && (
-                    <span className="pastTag px">PAST</span>
-                  )}
-                </h4>
-                <p>
-                  {events.length === 0
-                    ? "No functions planned"
-                    : `${events.map((event) => event.name).join(", ")} · ${monthYear(wedding.startDate)}`}
-                </p>
-              </Link>
+                coupleNames={wedding.coupleNames}
+                eventLine={weddingEventLine(
+                  events.map((event) => event.name),
+                  wedding.startDate,
+                )}
+                photoFileNames={boardPhotos(events)}
+                past={past}
+              />
             );
           })}
         </div>
@@ -560,47 +454,25 @@ export default function HomePage() {
       ) : (
         <div className="masonry">
           {filteredItems.map((item) => (
-            <figure key={item.id} className="pin">
-              <div className="ph">
-                <PinPhoto item={item} />
-                {upNext !== null && inLookIds.has(item.id) ? (
-                  <span className="inlook">In the look</span>
-                ) : upNext !== null &&
-                  item.category === "OUTFIT" &&
-                  equippedCategories.has("OUTFIT") ? (
-                  <span className="inlook">Outfit slot full</span>
-                ) : upNext !== null ? (
-                  <button
-                    type="button"
-                    className="equip"
-                    disabled={busy}
-                    aria-label={`Equip ${item.name} for ${upNext.name}`}
-                    onClick={() => equip(item.id)}
-                  >
-                    Equip
-                  </button>
-                ) : null}
-              </div>
-              <div className="label">
-                <b>{item.name}</b>
-                <small>
-                  {categoryLabel(item.category)} ·{" "}
-                  {wearStatus(item.plannedWears)}
-                </small>
-              </div>
-              <div className="tags">
-                {item.usedAt.length === 0 ? (
-                  <span className="fresh">#never-worn</span>
-                ) : (
-                  item.usedAt.map((entry) => (
-                    <span key={entry.eventId}>
-                      #{firstOfCouple(entry.coupleNames).toLowerCase()}
-                      s-{entry.eventName.toLowerCase().replace(/\s+/g, "-")}
-                    </span>
-                  ))
-                )}
-              </div>
-            </figure>
+            <PinCard key={item.id} item={item}>
+              {upNext !== null && inLookIds.has(item.id) ? (
+                <span className="inlook">In the look</span>
+              ) : upNext !== null &&
+                item.category === "OUTFIT" &&
+                equippedCategories.has("OUTFIT") ? (
+                <span className="inlook">Outfit slot full</span>
+              ) : upNext !== null ? (
+                <button
+                  type="button"
+                  className="equip"
+                  disabled={busy}
+                  aria-label={`Equip ${item.name} for ${upNext.name}`}
+                  onClick={() => equip(item.id)}
+                >
+                  Equip
+                </button>
+              ) : null}
+            </PinCard>
           ))}
         </div>
       )}

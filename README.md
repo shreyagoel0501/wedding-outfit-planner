@@ -174,10 +174,10 @@ Only `docker compose down -v` deletes the volumes, which wipes the database and 
 | Page | What you can do there |
 |---|---|
 | `/` | The board: an up next post with a countdown, slot bar and a shortcut into that look; the closet with category chips; wedding boards with photo collages; and every piece pinned in a masonry grid with an Equip button that adds it to the up next look |
-| `/weddings` | List of upcoming and past weddings; add or edit a wedding, delete one with a confirmation that says how many events go with it |
+| `/weddings` | Upcoming and past weddings as board tiles with photo collages; add or edit a wedding, delete one with a confirmation that says how many events go with it |
 | `/weddings/[weddingId]` | Wedding details and its events in date order; add or edit events (dates must stay inside the wedding's range), delete events or the whole wedding |
 | `/weddings/[weddingId]/events/[eventId]` | Look builder as a game loadout: the outfit photo in a Mughal arch, one tile per slot (Outfit, Jewelry, Shoes, Bag, Dupatta, Other) with wear rarity, freshness / repeats / slots stats, achievement seals, and the repeat warning before a repeat outfit saves |
-| `/closet` | Your closet: browse items in a large preview, filter by category tabs, add or edit items with a photo upload, delete unused items |
+| `/closet` | Your closet as a pin board: every piece on its own card with photo, fabric label and wear hashtags; filter with the category chips, Edit and Delete on each pin, add or edit items with a photo upload, delete unused items |
 | `/stats` | Season stats: the five most worn items and everything not planned for any event |
 
 ## API routes
@@ -217,11 +217,10 @@ Reception.
 
 Workflow A — stock the closet:
 
-1. Open `/closet`. You start in the browse view; flip through the seeded items with the
-   arrow buttons and try the category tabs.
-2. Click "Add item", fill in a name and category, pick a photo, and save. The new card
-   appears in the grid with its photo.
-3. Click the card and "Edit" — change the color or notes and save.
+1. Open `/closet`. Every seeded item is pinned on the masonry board; filter
+   with the category chips and use the Edit and Delete pills on each pin.
+2. Click "Add item", fill in a name and category, pick a photo, and save. The new pin appears on the board with its photo.
+3. Click "Edit" on the pin — change the color or notes and save.
 4. Now try to delete "Green silk saree". The app blocks it with a 409 message: it is worn
    at Priya and Arjun's Wedding Ceremony and one more event, so you must remove it from
    those looks first.

@@ -12,8 +12,8 @@ import { HangerIcon, RingIcon } from "@/components/icons";
 import { pixelButtonClass, PixelButton } from "@/components/PixelButton";
 import { WeddingForm } from "@/components/WeddingForm";
 import { Window } from "@/components/Window";
-import type { WeddingSummary } from "@/components/WeddingCard";
 import { ApiError, apiFetch } from "@/lib/api";
+import type { WeddingSummary } from "@/lib/board";
 import { prettyDate } from "@/lib/dates";
 
 type WeddingDetail = {

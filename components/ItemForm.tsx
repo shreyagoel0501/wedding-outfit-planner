@@ -5,10 +5,10 @@ import { ITEM_CATEGORIES, categoryLabel } from "./CategoryBadge";
 import { DialogModal } from "./DialogModal";
 import { ErrorDialog } from "./ErrorDialog";
 import { Field } from "./Field";
-import type { ClosetItem } from "./ItemCard";
 import { PhotoUploader } from "./PhotoUploader";
 import { PixelButton } from "./PixelButton";
 import { ApiError, apiFetch } from "@/lib/api";
+import type { ClosetItem } from "@/lib/board";
 import { validateItemInput } from "@/lib/validation";
 
 type ItemFormValues = {
@@ -195,7 +195,6 @@ export function ItemForm({ item, onClose, onSaved }: ItemFormProps) {
             photoFileName={photoFileName}
             onPhotoChange={setPhotoFileName}
             onUploadingChange={setUploading}
-            usedAt={item?.usedAt ?? []}
           />
           <div className="mt-1 flex justify-end gap-2">
             <PixelButton type="submit" disabled={saving || uploading}>

@@ -1,10 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { ClosetItemUsedAt } from "./ItemCard";
-import { ItemTradingCard } from "./ItemTradingCard";
 import { Field } from "./Field";
 import { PixelButton, pixelButtonClass } from "./PixelButton";
+import { SilkTile } from "./SilkTile";
 import { ApiError, apiFetch } from "@/lib/api";
 
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -16,8 +15,6 @@ type PhotoUploaderProps = {
   photoFileName: string | null;
   onPhotoChange: (photoFileName: string | null) => void;
   onUploadingChange: (uploading: boolean) => void;
-  // Where the item is worn, for the preview card.
-  usedAt?: ClosetItemUsedAt[];
 };
 
 export function PhotoUploader({
@@ -26,10 +23,10 @@ export function PhotoUploader({
   photoFileName,
   onPhotoChange,
   onUploadingChange,
-  usedAt = [],
 }: PhotoUploaderProps) {
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   async function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
@@ -94,14 +91,22 @@ export function PhotoUploader({
           </label>
           {photoFileName !== null && (
             <div className="flex items-center gap-3">
-              <div className="w-28">
-                <ItemTradingCard
-                  size="small"
-                  name={name === "" ? "New item" : name}
-                  category={category}
-                  photoFileName={photoFileName}
-                  usedAt={usedAt}
-                />
+              <div
+                role="img"
+                aria-label={`Photo preview for ${name === "" ? "New item" : name}`}
+                className="relative h-24 w-20 shrink-0 overflow-hidden rounded-lg border border-line bg-bg2"
+              >
+                {previewFailed ? (
+                  <SilkTile category={category} fillContainer />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={`/api/uploads/${photoFileName}`}
+                    alt=""
+                    onError={() => setPreviewFailed(true)}
+                    className="h-full w-full object-cover object-center"
+                  />
+                )}
               </div>
               <PixelButton
                 variant="secondary"

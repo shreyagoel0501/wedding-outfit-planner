@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import type { ClosetItem } from "./ItemCard";
 import { apiFetch } from "@/lib/api";
+import type { ClosetItem } from "@/lib/board";
 import { normalizeCircle } from "@/lib/circle";
 
 // Fired on the window after a piece is equipped anywhere in the app, so

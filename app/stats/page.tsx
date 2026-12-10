@@ -1,20 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
-import type { ClosetItem } from "@/components/ItemCard";
-import { ItemTradingCard } from "@/components/ItemTradingCard";
-import { DressForm } from "@/components/DressForm";
-import {
-  HangerIcon,
-  RingIcon,
-  SparkleIcon,
-  TagIcon,
-} from "@/components/icons";
+import { PinCard } from "@/components/PinCard";
+import { RingIcon, SparkleIcon, TagIcon } from "@/components/icons";
 import { PixelButton, pixelButtonClass } from "@/components/PixelButton";
+import { SilkTile } from "@/components/SilkTile";
 import { Window } from "@/components/Window";
 import { ApiError, apiFetch } from "@/lib/api";
+import type { ClosetItem } from "@/lib/board";
 
 type StatItem = {
   id: string;
@@ -48,9 +43,8 @@ function wearsLabel(plannedWears: number): string {
   }`;
 }
 
-const thumbClass =
-  "flex aspect-[3/4] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-panel shadow-[0_2px_8px_rgba(110,60,30,0.12)]";
-
+// A square thumbnail: the photo, or the category's silk tile while there
+// is none.
 function ItemThumb({
   name,
   category,
@@ -60,52 +54,47 @@ function ItemThumb({
   category: string;
   photoFileName: string | null;
 }) {
+  const [failed, setFailed] = useState(false);
   return (
-    <div className={thumbClass}>
-      {photoFileName !== null ? (
-        // A plain img is intentional: the photos come from /api/uploads
-        // at their natural size and are fitted with object-fit.
+    <div
+      role="img"
+      aria-label={name}
+      className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-line bg-bg2"
+    >
+      {photoFileName !== null && !failed ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={`/api/uploads/${photoFileName}`}
-          alt={name}
+          alt=""
           loading="lazy"
+          onError={() => setFailed(true)}
           className="h-full w-full object-cover object-center"
         />
       ) : (
-        <DressForm category={category} size="small" />
+        <SilkTile category={category} fillContainer />
       )}
     </div>
   );
 }
 
-function StatTile({
-  icon,
+// One statsBox cell: the VT323 label and big Rozha One number are
+// decoration; the screen reader gets the full sentence instead.
+function StatCell({
   label,
   value,
-  tone,
+  sentence,
 }: {
-  icon: ReactNode;
   label: string;
   value: number;
-  tone: "sand" | "blush";
+  sentence: string;
 }) {
   return (
-    <div
-      className={`min-w-0 rounded-xl border border-line px-2 py-3 text-center ${
-        tone === "sand" ? "bg-bg2" : "bg-cat-outfit"
-      }`}
-    >
-      <span
-        aria-hidden="true"
-        className="mx-auto mb-1 flex h-6 w-6 items-center justify-center text-soft"
-      >
-        {icon}
-      </span>
-      <p className="font-pixel text-3xl leading-none text-gold-text">
-        {value}
-      </p>
-      <p className="mt-1 text-sm">{label}</p>
+    <div className="min-w-0">
+      <div aria-hidden="true">
+        <div className="px">{label}</div>
+        <div className="v disp">{value}</div>
+      </div>
+      <p className="sr-only">{sentence}</p>
     </div>
   );
 }
@@ -177,7 +166,7 @@ export default function StatsPage() {
   return (
     <div className="flex flex-col gap-4">
       <header className="flex flex-col gap-1">
-        <h1 className="font-display text-4xl leading-tight text-ink">
+        <h1 className="disp text-[30px] leading-[1.05] text-ink">
           Season stats
         </h1>
         <p className="text-sm text-soft">
@@ -185,30 +174,33 @@ export default function StatsPage() {
         </p>
       </header>
 
-      <Window title="Totals">
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          <StatTile
-            icon={<HangerIcon className="h-6 w-6" />}
-            label="Pieces in your closet"
-            value={items.length}
-            tone="sand"
-          />
-          <StatTile
-            icon={<SparkleIcon className="h-6 w-6" />}
-            label="Total planned wears"
-            value={totalPlannedWears}
-            tone="blush"
-          />
-          <StatTile
-            icon={<TagIcon className="h-6 w-6" />}
-            label="Never worn"
-            value={neverWorn.length}
-            tone="sand"
-          />
-        </div>
-      </Window>
+      <div className="statsBox totals">
+        <StatCell
+          label="PIECES"
+          value={items.length}
+          sentence={`${items.length} ${
+            items.length === 1 ? "piece" : "pieces"
+          } in your closet`}
+        />
+        <StatCell
+          label="PLANNED WEARS"
+          value={totalPlannedWears}
+          sentence={`${totalPlannedWears} total planned wears across the closet`}
+        />
+        <StatCell
+          label="NEVER WORN"
+          value={neverWorn.length}
+          sentence={`${neverWorn.length} ${
+            neverWorn.length === 1 ? "piece" : "pieces"
+          } never worn`}
+        />
+      </div>
 
-      <Window title="Most worn">
+      <section className="flex flex-col">
+        <div className="secHead">
+          <h2 className="disp text-[26px] leading-tight">Most worn</h2>
+          <span className="note">top five by planned wears</span>
+        </div>
         {mostWorn.length === 0 ? (
           <EmptyState
             icon={<RingIcon className="h-8 w-8" />}
@@ -220,7 +212,7 @@ export default function StatsPage() {
             }
           />
         ) : (
-          <ol className="flex flex-col gap-2">
+          <ol className="mt-3 flex flex-col gap-2">
             {mostWorn.map((item, index) => (
               <li
                 key={item.id}
@@ -228,7 +220,7 @@ export default function StatsPage() {
               >
                 <span
                   aria-hidden="true"
-                  className="w-6 shrink-0 text-center font-pixel text-3xl leading-none text-gold-text"
+                  className="w-9 shrink-0 text-center font-display text-4xl leading-none text-gold-text"
                 >
                   {index + 1}
                 </span>
@@ -238,7 +230,7 @@ export default function StatsPage() {
                   photoFileName={item.photoFileName}
                 />
                 <div className="min-w-0">
-                  <p className="break-words font-pixel text-2xl leading-tight text-ink">
+                  <p className="break-words font-medium leading-snug text-ink">
                     {item.name}
                   </p>
                   <p className="mt-0.5 text-sm text-soft">
@@ -249,9 +241,16 @@ export default function StatsPage() {
             ))}
           </ol>
         )}
-      </Window>
+      </section>
 
-      <Window title="Never worn">
+      <section className="flex flex-col">
+        <div className="secHead">
+          <h2 className="disp text-[26px] leading-tight">Never worn</h2>
+          <span className="note">
+            {neverWorn.length}{" "}
+            {neverWorn.length === 1 ? "piece" : "pieces"}
+          </span>
+        </div>
         {neverWorn.length === 0 ? (
           <EmptyState
             icon={<SparkleIcon className="h-8 w-8" />}
@@ -259,25 +258,29 @@ export default function StatsPage() {
           />
         ) : (
           <>
-            <p className="mb-3 text-sm text-soft">
-              Plan these for an upcoming event so they get worn.
+            <p className="mt-3 text-sm text-soft">
+              Plan these for an upcoming function so they get worn.
             </p>
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+            <div className="masonry">
               {neverWorn.map((item) => (
-                <li key={item.id}>
-                  <ItemTradingCard
-                    size="small"
-                    name={item.name}
-                    category={item.category}
-                    photoFileName={item.photoFileName}
-                    usedAt={[]}
-                  />
-                </li>
+                <PinCard
+                  key={item.id}
+                  item={{
+                    id: item.id,
+                    name: item.name,
+                    category: item.category,
+                    color: item.color,
+                    photoFileName: item.photoFileName,
+                    notes: null,
+                    usedAt: [],
+                    plannedWears: item.plannedWears,
+                  }}
+                />
               ))}
-            </ul>
+            </div>
           </>
         )}
-      </Window>
+      </section>
     </div>
   );
 }

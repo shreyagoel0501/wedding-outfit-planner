@@ -5,8 +5,8 @@ import { DialogModal } from "./DialogModal";
 import { ErrorDialog } from "./ErrorDialog";
 import { Field } from "./Field";
 import { PixelButton } from "./PixelButton";
-import type { WeddingSummary } from "./WeddingCard";
 import { ApiError, apiFetch } from "@/lib/api";
+import type { WeddingSummary } from "@/lib/board";
 import { normalizeCircle } from "@/lib/circle";
 import { validateWeddingInput } from "@/lib/validation";
 

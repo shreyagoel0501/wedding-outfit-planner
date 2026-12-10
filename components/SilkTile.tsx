@@ -37,7 +37,7 @@ export function SilkTile({ category, fillContainer = false, className = "", styl
   const meta = CATEGORY_STYLES[category] ?? CATEGORY_STYLES.OTHER;
   return (
     <div
-      className={`relative overflow-hidden ${className}`}
+      className={`relative overflow-hidden ${fillContainer ? "h-full w-full" : ""} ${className}`}
       style={{
         background: meta.background,
         ...(fillContainer ? {} : { aspectRatio: meta.aspectRatio }),
